@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0D0D0D">
-  <meta name="google-site-verification" content="yszzB3lriX40TrVYM5MiSfGtjl5k26LzHCD4vV_9Cso" />
   <meta name="description" content="КУБОХАБ — каталог модов, ресурспаков, шейдеров, плагинов и сборок Minecraft с прямой загрузкой файлов и колесом фортуны.">
   <title>КУБОХАБ — каталог контента Minecraft</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preload" href="assets/fonts/press-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -222,7 +223,8 @@
             <div class="wheel-frame" id="wheelFrame">
               <div class="wheel-pointer" aria-hidden="true"></div>
               <canvas id="fortuneWheel" width="640" height="640" role="img" aria-label="Колесо фортуны со сборками Minecraft"></canvas>
-              <button class="wheel-spin-btn" id="spinBtn" type="button" disabled>
+              <canvas id="wheelConfetti" class="wheel-confetti" width="640" height="640" aria-hidden="true"></canvas>
+              <button class="wheel-spin-btn" id="spinBtn" type="button" disabled aria-label="Крутить колесо фортуны">
                 <span class="spin-main">КРУТИТЬ</span>
                 <span class="spin-sub" id="spinSub">выбери жанр</span>
               </button>
@@ -241,8 +243,11 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p><strong>КУБОХАБ</strong> — каталог контента Minecraft. Файлы скачиваются напрямую через сайт, без сторонних страниц.</p>
-      <p>Проект не связан с Mojang Studios и Microsoft. Описания перефразируются автоматически.</p>
+      <div>
+        <p><strong>КУБОХАБ</strong> — каталог контента Minecraft. Файлы скачиваются напрямую через сайт, без сторонних страниц.</p>
+        <p>Проект не связан с Mojang Studios и Microsoft. Описания перефразируются автоматически.</p>
+      </div>
+      <button class="footer-egg" id="footerEgg" type="button" aria-label="Заглянуть в секретный сундук" title="Секретный сундук"><span data-icon="chest"></span></button>
     </div>
   </footer>
 

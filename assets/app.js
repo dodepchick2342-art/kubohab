@@ -215,6 +215,7 @@
     wheelHint: $('#wheelHint'),
     wheelFrame: $('#wheelFrame'),
     wheelCanvas: $('#fortuneWheel'),
+    wheelConfetti: $('#wheelConfetti'),
     spinBtn: $('#spinBtn'),
     spinSub: $('#spinSub'),
     wheelResult: $('#wheelResult'),
@@ -240,6 +241,8 @@
     apiStatus: $('#apiStatus'),
     apiStatusText: $('#apiStatusText'),
     brandMark: $('#brandMark'),
+    brandLink: $('.brand'),
+    footerEgg: $('#footerEgg'),
     mainTabs: $('#mainTabs')
   };
 
@@ -902,13 +905,131 @@
   function toast(message, type = 'info') {
     if (!els.toastStack) return;
     const node = document.createElement('div');
-    node.className = `toast${type === 'error' ? ' error' : ''}`;
+    const cls = type === 'error' ? ' error' : (type === 'egg' ? ' egg' : '');
+    node.className = `toast${cls}`;
     node.textContent = message;
     els.toastStack.appendChild(node);
     setTimeout(() => {
       node.classList.add('out');
       setTimeout(() => node.remove(), 240);
     }, 4200);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Easter eggs + pixel effects                                        */
+  /* ------------------------------------------------------------------ */
+
+  const EGGS_KEY = 'kubohab.eggs.v2';
+
+  function loadFoundEggs() {
+    try {
+      const value = JSON.parse(storageGet(EGGS_KEY) || '[]');
+      return new Set(Array.isArray(value) ? value : []);
+    } catch (_) { return new Set(); }
+  }
+  const foundEggs = loadFoundEggs();
+  function saveFoundEggs() { storageSet(EGGS_KEY, JSON.stringify([...foundEggs])); }
+
+  function reducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function spawnPixelBurst(options = {}) {
+    if (reducedMotion()) return;
+    const count = options.count || 34;
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight * 0.4;
+    const origin = options.origin;
+    if (origin && typeof origin.getBoundingClientRect === 'function') {
+      const rect = origin.getBoundingClientRect();
+      if (rect.width || rect.height) {
+        x = rect.left + rect.width / 2;
+        y = rect.top + rect.height / 2;
+      }
+    }
+    const colors = ['#1BD96A', '#22C55E', '#7BF2A6', '#F4F6F4', '#FFD166'];
+    for (let i = 0; i < count; i++) {
+      const node = document.createElement('span');
+      node.className = 'particle';
+      const size = 4 + Math.floor(Math.random() * 5);
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 55 + Math.random() * (options.spread || 150);
+      node.style.left = `${x}px`;
+      node.style.top = `${y}px`;
+      node.style.width = `${size}px`;
+      node.style.height = `${size}px`;
+      node.style.background = colors[i % colors.length];
+      node.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+      node.style.setProperty('--dy', `${Math.sin(angle) * distance - 35}px`);
+      node.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 540)}deg`);
+      node.style.animation = `particleBurst ${620 + Math.round(Math.random() * 520)}ms cubic-bezier(.15, .7, .3, 1) forwards`;
+      document.body.appendChild(node);
+      setTimeout(() => node.remove(), 1300);
+    }
+  }
+
+  function spawnCreeperWalk() {
+    if (reducedMotion()) return;
+    const walker = document.createElement('div');
+    walker.className = 'creeper-walker';
+    walker.setAttribute('aria-hidden', 'true');
+    walker.innerHTML = creeperLogo();
+    document.body.appendChild(walker);
+    setTimeout(() => walker.remove(), 5600);
+  }
+
+  function showCreeperFlash() {
+    if (reducedMotion()) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'creeper-flash';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-label', 'Пасхалка');
+    overlay.innerHTML = `${creeperLogo()}<p>Пасхалка: крипер уже здесь. Кликните, чтобы прогнать</p>`;
+    const close = () => {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey);
+      clearTimeout(timer);
+    };
+    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    const timer = setTimeout(close, 2400);
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+  }
+
+  function triggerEgg(id, message, options = {}) {
+    const isNew = !foundEggs.has(id);
+    foundEggs.add(id);
+    saveFoundEggs();
+    toast(`Пасхалка: ${message}`, 'egg');
+    if (options.burst !== false) spawnPixelBurst({ origin: options.origin, count: options.count || 34 });
+    if (options.creeper) spawnCreeperWalk();
+    if (options.flash) showCreeperFlash();
+    if (isNew && options.onNew) options.onNew();
+  }
+
+  const FOOTER_EGG_MESSAGES = [
+    'в сундуке нашёлся алмаз и немного удачи.',
+    'ссс... кажется, кто-то только что прошёл мимо.',
+    'сегодня хороший день, чтобы начать новый мир.',
+    'внутри записка: «Не копай вниз».',
+    'редкий лут: +1 к вдохновению на постройку.',
+    'крипер передаёт привет и обещает не взрывать базу.'
+  ];
+  let footerEggIndex = 0;
+  let lastSearchEgg = '';
+
+  function checkSearchEgg(value) {
+    const query = String(value || '').trim().toLowerCase();
+    if (!query) { lastSearchEgg = ''; return; }
+    if (query === lastSearchEgg) return;
+    if (query === 'creeper' || query === 'крипер') {
+      lastSearchEgg = query;
+      triggerEgg('search-creeper', 'сссс... кажется, за спиной кто-то есть.', { origin: els.searchInput, creeper: true, count: 20 });
+    } else if (query === 'herobrine' || query === 'херобрин') {
+      lastSearchEgg = query;
+      triggerEgg('search-herobrine', 'он уже здесь. Не оборачивайся.', { origin: els.searchInput, count: 24 });
+    }
   }
 
   function fallbackIconHtml() {
@@ -1387,6 +1508,14 @@
     return version.files.find((f) => f.primary) || version.files[0];
   }
 
+  function bumpText(el) {
+    if (!el) return;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 420);
+  }
+
   function updateModalDownload(key) {
     const data = modalState.data;
     if (!data) return;
@@ -1425,6 +1554,7 @@
     if (extLabel === '.mrpack') label.textContent = 'Скачать архив';
     else label.textContent = extLabel ? `Скачать ${extLabel}` : 'Скачать файл';
     btn.title = file.filename || 'Скачать файл';
+    bumpText(label);
   }
 
   async function downloadCurrentFile() {
@@ -1476,6 +1606,7 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
       label.textContent = 'Файл скачан';
+      bumpText(label);
       toast(`Файл ${filename} скачан`, 'info');
     } catch (error) {
       console.warn('Direct download failed:', error);
@@ -1873,7 +2004,7 @@
             <span id="pmFileInfo">Файл не выбран</span>
             <span id="pmVersionMeta" class="muted-note"></span>
           </div>
-          <button class="btn btn-primary pixel-btn" id="pmDownloadBtn" type="button"><span class="action-icon">${pixelSvg('download')}</span><span id="pmDownloadLabel">Скачать</span></button>
+          <button class="btn btn-primary pixel-btn" id="pmDownloadBtn" type="button"><span class="action-icon">${pixelSvg('download')}</span><span id="pmDownloadLabel" class="btn-label">Скачать</span></button>
         </div>
       </div>
       <div class="project-body">
@@ -2174,7 +2305,10 @@
     token: 0,
     fetchTimer: null,
     poolMode: '',
-    lastResult: null
+    lastResult: null,
+    history: [],
+    confettiFrame: 0,
+    lastPointerKick: 0
   };
 
   const WHEEL_PALETTE = ['#1BD96A', '#0E3D22', '#2CE87B', '#123A23', '#15964A', '#0B2618', '#22C55E', '#0F3020'];
@@ -2430,11 +2564,24 @@
     ctx.fill();
 
     if (n === 0) {
+      const emptySeg = (Math.PI * 2) / 8;
+      for (let i = 0; i < 8; i++) {
+        const a0 = -Math.PI / 2 + i * emptySeg;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R - 18, a0, a0 + emptySeg);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 ? '#0C130F' : '#090D0A';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#16281C';
+        ctx.stroke();
+      }
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, R - 22, 0, Math.PI * 2);
       ctx.setLineDash([10, 8]);
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 6;
       ctx.strokeStyle = '#173222';
       ctx.stroke();
       ctx.setLineDash([]);
@@ -2477,6 +2624,19 @@
         ctx.fillText(label, flip ? -textRadius : textRadius, 0);
         ctx.restore();
       }
+      const shade = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R - 18);
+      shade.addColorStop(0, 'rgba(255, 255, 255, .09)');
+      shade.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(1, 'rgba(0, 0, 0, .34)');
+      ctx.beginPath();
+      ctx.arc(cx, cy, R - 18, 0, Math.PI * 2);
+      ctx.fillStyle = shade;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.43, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, .07)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
 
     ctx.beginPath();
@@ -2485,6 +2645,11 @@
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#1BD96A';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.16, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(27, 217, 106, .35)';
+    ctx.lineWidth = 2;
     ctx.stroke();
 
     for (let k = 0; k < 24; k++) {
@@ -2516,6 +2681,9 @@
       : `<div class="result-icon result-glyph">${pixelSvg('modpacks')}</div>`;
     const desc = localSummary({ description: project.description, project_type: 'modpack', title: project.title });
     const tags = cardTags(project).map((t) => `<span class="tag ${t.cls}">${escapeHtml(t.text)}</span>`).join('');
+    const historyHtml = wheel.history.length > 1
+      ? `<div class="wheel-history"><span>Выпадали:</span>${wheel.history.map((item) => `<span class="wheel-history-chip">${escapeHtml(item.title || 'Сборка')}</span>`).join('')}</div>`
+      : '';
     els.wheelResult.innerHTML = `
       <div class="result-card">
         ${icon}
@@ -2529,7 +2697,7 @@
           <button class="btn btn-primary pixel-btn" type="button" data-open-project="${escapeHtml(id)}">Открыть</button>
           <button class="btn btn-ghost" type="button" data-spin-again="1">Ещё раз</button>
         </div>
-      </div>`;
+      </div>${historyHtml}`;
   }
 
   function startSpin() {
@@ -2581,6 +2749,10 @@
           lastTickAt = nowMs;
           playTick(Math.min(0.085, 0.032 + (1 - t) * 0.055));
         }
+        if (nowMs - wheel.lastPointerKick > 70) {
+          wheel.lastPointerKick = nowMs;
+          kickPointer();
+        }
       }
       if (t < 1) {
         scheduleFrame(frame);
@@ -2607,10 +2779,93 @@
     const project = projects[index];
     if (!project) return;
     wheel.lastResult = project;
+    wheel.history = [project, ...wheel.history.filter((p) => (p.project_id || p.id || p.slug) !== (project.project_id || project.id || project.slug))].slice(0, 3);
     renderWheelResult(project);
+    burstConfetti();
+    const horrorText = `${project.title || ''} ${(project.categories || []).join(' ')} ${project.description || ''}`;
+    if (/horror|хоррор/i.test(horrorText)) {
+      window.setTimeout(() => {
+        triggerEgg('wheel-horror', 'хоррор-сборка. Фонарик лучше держать под рукой.', { origin: els.wheelFrame, count: 20, burst: true });
+      }, 1050);
+    }
     window.setTimeout(() => {
       openProjectModal(project, { context: 'wheel' });
     }, 420);
+  }
+
+  function kickPointer() {
+    const pointer = els.wheelFrame ? els.wheelFrame.querySelector('.wheel-pointer') : null;
+    if (!pointer) return;
+    pointer.classList.remove('kick');
+    void pointer.offsetWidth;
+    pointer.classList.add('kick');
+  }
+
+  function drawConfettiFrame(state) {
+    const canvas = els.wheelConfetti;
+    if (!canvas) return;
+    const cssSize = canvas.clientWidth;
+    if (!cssSize) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const px = Math.round(cssSize * dpr);
+    if (canvas.width !== px || canvas.height !== px) { canvas.width = px; canvas.height = px; }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssSize, cssSize);
+    state.particles.forEach((p) => {
+      p.x += p.vx;
+      p.vy += p.gravity;
+      p.vx *= 0.992;
+      p.y += p.vy;
+      p.rotation += p.spin;
+      p.life -= 1;
+      if (p.life <= 0) return;
+      const alpha = Math.min(1, p.life / 30);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      ctx.restore();
+    });
+    state.particles = state.particles.filter((p) => p.life > 0);
+    if (state.particles.length) {
+      state.frame = requestAnimationFrame(() => drawConfettiFrame(state));
+    } else {
+      ctx.clearRect(0, 0, cssSize, cssSize);
+      state.frame = 0;
+    }
+  }
+
+  function burstConfetti() {
+    const canvas = els.wheelConfetti;
+    if (!canvas || reducedMotion()) return;
+    const cssSize = canvas.clientWidth || 400;
+    const colors = ['#1BD96A', '#22C55E', '#7BF2A6', '#F4F6F4', '#0E5B2E'];
+    const state = wheel.confettiState || { particles: [], frame: 0 };
+    wheel.confettiState = state;
+    const cx = cssSize / 2;
+    const cy = cssSize / 2;
+    const count = 90;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2.2 + Math.random() * 5.2;
+      state.particles.push({
+        x: cx + Math.cos(angle) * cssSize * 0.16,
+        y: cy + Math.sin(angle) * cssSize * 0.16,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2.2,
+        gravity: 0.085,
+        size: 3 + Math.random() * 6,
+        color: colors[i % colors.length],
+        rotation: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.4,
+        life: 70 + Math.random() * 50
+      });
+    }
+    if (!state.frame) state.frame = requestAnimationFrame(() => drawConfettiFrame(state));
   }
 
   function enterWheelView() {
@@ -2645,6 +2900,10 @@
     els.mainTabs.addEventListener('click', (event) => {
       const tab = event.target.closest('.tab');
       if (!tab) return;
+      tab.classList.remove('is-bump');
+      void tab.offsetWidth;
+      tab.classList.add('is-bump');
+      setTimeout(() => tab.classList.remove('is-bump'), 450);
       navigate(tab.dataset.tab, 'list');
     });
 
@@ -2655,12 +2914,14 @@
     els.filterForm.addEventListener('submit', (event) => {
       event.preventDefault();
       state.query = els.searchInput.value.trim();
+      checkSearchEgg(state.query);
       loadProjects(true);
     });
     els.searchInput.addEventListener('input', debounce(() => {
       const next = els.searchInput.value.trim();
       if (next === state.query) return;
       state.query = next;
+      checkSearchEgg(next);
       loadProjects(true);
     }, 380));
     els.versionSelect.addEventListener('change', () => {
@@ -2768,6 +3029,47 @@
     });
 
     window.addEventListener('hashchange', () => applyRoute(false));
+
+    if (els.brandLink) {
+      let brandClicks = [];
+      els.brandLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        const now = Date.now();
+        brandClicks = brandClicks.filter((time) => now - time < 3200);
+        brandClicks.push(now);
+        navigate('mods', 'list');
+        if (brandClicks.length >= 5) {
+          brandClicks = [];
+          triggerEgg('logo', 'логотип ожил! Так держать.', { origin: els.brandMark, creeper: true, count: 40 });
+        }
+      });
+    }
+
+    if (els.footerEgg) {
+      els.footerEgg.addEventListener('click', () => {
+        const message = FOOTER_EGG_MESSAGES[footerEggIndex % FOOTER_EGG_MESSAGES.length];
+        footerEggIndex++;
+        triggerEgg(`chest-${footerEggIndex % FOOTER_EGG_MESSAGES.length}`, message, { origin: els.footerEgg, count: 18, spread: 110 });
+      });
+    }
+
+    const konami = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+    let konamiPos = 0;
+    document.addEventListener('keydown', (event) => {
+      const active = document.activeElement;
+      const targetTag = active && active.tagName ? active.tagName.toLowerCase() : '';
+      if (targetTag === 'input' || targetTag === 'textarea' || targetTag === 'select' || (active && active.isContentEditable)) return;
+      const key = String(event.key || '').toLowerCase();
+      if (key === konami[konamiPos]) {
+        konamiPos++;
+        if (konamiPos === konami.length) {
+          konamiPos = 0;
+          triggerEgg('konami', 'код Konami активирован. Криперы в восторге!', { flash: true, count: 70, spread: 220 });
+        }
+      } else {
+        konamiPos = key === konami[0] ? 1 : 0;
+      }
+    });
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
