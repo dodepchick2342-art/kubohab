@@ -8,11 +8,11 @@
   <title>КУБОХАБ — каталог контента Minecraft</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preload" href="assets/fonts/press-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/montserrat-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/styles.css">
-</head><script defer src="https://cloud.umami.is/script.js" data-website-id="a5f7dfc9-2144-467f-accb-abb0e7830159"></script>
+</head>
 <body>
   <div class="page-bg" aria-hidden="true">
     <div class="bg-glow bg-glow-1"></div>
@@ -36,6 +36,9 @@
         <button class="icon-btn" id="soundToggle" type="button" aria-label="Звук колеса фортуны" aria-pressed="true" title="Звук колеса фортуны">
           <span class="icon-slot" data-icon="sound"></span>
         </button>
+        <button class="icon-btn music-btn" id="musicToggle" type="button" aria-label="Включить фоновую музыку" aria-pressed="false" title="Включить фоновую музыку">
+          <span class="icon-slot" data-icon="music"></span>
+        </button>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки перефразирования и кэша" title="Настройки">
           <span class="icon-slot" data-icon="settings"></span>
         </button>
@@ -56,78 +59,28 @@
         <p class="eyebrow"><span class="pixel-square"></span> каталог контента Minecraft</p>
         <h1 id="heroTitle">Найди <span class="accent">свой</span> мод<br>для Minecraft</h1>
         <p class="hero-lead">Моды, ресурспаки, шейдеры, плагины и готовые сборки в одном месте. Файлы скачиваются прямо с сайта, без переходов на сторонние страницы.</p>
-        <div class="hero-chips" aria-label="Возможности каталога">
+        <div class="hero-chips reveal" aria-label="Возможности каталога">
           <span class="hero-chip"><span class="chip-dot"></span>5 разделов</span>
           <span class="hero-chip"><span class="chip-dot"></span>прямые ссылки на файлы</span>
           <span class="hero-chip"><span class="chip-dot"></span>колесо фортуны для сборок</span>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <svg viewBox="0 0 320 270" role="img" aria-label="Пиксельный блок травы и крипер">
-          <defs>
-            <clipPath id="topFace"><polygon points="160,26 272,82 160,138 48,82"/></clipPath>
-            <clipPath id="leftFace"><polygon points="48,82 160,138 160,238 48,182"/></clipPath>
-            <clipPath id="rightFace"><polygon points="272,82 160,138 160,238 272,182"/></clipPath>
-          </defs>
-          <ellipse cx="160" cy="236" rx="118" ry="18" fill="#08170E" opacity=".85"/>
-          <g class="hero-block">
-            <polygon points="48,82 160,138 160,238 48,182" fill="#6E4A2E"/>
-            <g clip-path="url(#leftFace)">
-              <rect x="48" y="82" width="22" height="22" fill="#5D3E26"/>
-              <rect x="92" y="120" width="18" height="18" fill="#7D5637"/>
-              <rect x="62" y="150" width="24" height="24" fill="#5A3B24"/>
-              <rect x="118" y="176" width="20" height="20" fill="#7D5637"/>
-              <rect x="56" y="186" width="18" height="18" fill="#835B3B"/>
-            </g>
-            <polygon points="272,82 160,138 160,238 272,182" fill="#8A603D"/>
-            <g clip-path="url(#rightFace)">
-              <rect x="190" y="150" width="22" height="22" fill="#775033"/>
-              <rect x="236" y="122" width="18" height="18" fill="#9A6E47"/>
-              <rect x="218" y="184" width="24" height="24" fill="#775033"/>
-              <rect x="246" y="166" width="18" height="18" fill="#9A6E47"/>
-            </g>
-            <polygon points="160,26 272,82 160,138 48,82" fill="#2FBF5A"/>
-            <g clip-path="url(#topFace)">
-              <rect x="74" y="64" width="20" height="20" fill="#249C48"/>
-              <rect x="154" y="48" width="18" height="18" fill="#4CD676"/>
-              <rect x="196" y="82" width="22" height="22" fill="#249C48"/>
-              <rect x="102" y="96" width="16" height="16" fill="#4CD676"/>
-              <rect x="142" y="86" width="20" height="20" fill="#37C965"/>
-              <rect x="224" y="72" width="16" height="16" fill="#1E8A3E"/>
-              <rect x="66" y="84" width="14" height="14" fill="#1E8A3E"/>
-            </g>
-            <polygon points="48,82 160,138 160,160 48,104" fill="#1BD96A"/>
-            <polygon points="272,82 160,138 160,160 272,104" fill="#16B657"/>
-            <g clip-path="url(#topFace)" opacity=".55">
-              <path d="M48 82 L160 26 L272 82" fill="none" stroke="#B8FFD0" stroke-width="2"/>
-            </g>
-          </g>
-          <g class="hero-creeper">
-            <rect x="212" y="14" width="72" height="72" fill="#0D0D0D" stroke="#1BD96A" stroke-width="4"/>
-            <g fill="#1BD96A">
-              <rect x="220" y="22" width="56" height="8"/>
-              <rect x="220" y="30" width="8" height="48"/>
-              <rect x="268" y="30" width="8" height="48"/>
-              <rect x="220" y="70" width="56" height="8"/>
-              <rect x="228" y="30" width="8" height="8" fill="#7BF2A6"/>
-              <rect x="236" y="38" width="16" height="16" fill="#07130B"/>
-              <rect x="260" y="38" width="16" height="16" fill="#07130B"/>
-              <rect x="244" y="54" width="8" height="16" fill="#07130B"/>
-              <rect x="236" y="62" width="8" height="8" fill="#07130B"/>
-              <rect x="252" y="62" width="8" height="8" fill="#07130B"/>
-            </g>
-          </g>
-          <g class="hero-pixels" fill="#1BD96A">
-            <rect x="24" y="40" width="8" height="8" opacity=".9"/>
-            <rect x="38" y="22" width="6" height="6" opacity=".55"/>
-            <rect x="290" y="130" width="8" height="8" opacity=".8"/>
-            <rect x="304" y="112" width="6" height="6" opacity=".5"/>
-            <rect x="18" y="150" width="6" height="6" opacity=".5"/>
-            <rect x="286" y="210" width="10" height="10" opacity=".28"/>
-          </g>
-        </svg>
+        <div class="hero-frame">
+          <img src="assets/img/hero-world.jpg" alt="" loading="eager" decoding="async">
+          <span class="hero-float-tag hero-tag-1"><span data-icon="spark"></span>Шейдеры</span>
+          <span class="hero-float-tag hero-tag-2"><span data-icon="modpacks"></span>Сборки</span>
+          <span class="hero-float-tag hero-tag-3"><span data-icon="download"></span>Прямая загрузка</span>
+        </div>
       </div>
     </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>Моды</span><i></i><span>Шейдеры</span><i></i><span>Ресурспаки</span><i></i><span>Плагины</span><i></i><span>Сборки</span><i></i><span>Колесо Фортуны</span><i></i><span>Прямые загрузки</span><i></i><span>Фоновая музыка</span><i></i>
+        <span>Моды</span><i></i><span>Шейдеры</span><i></i><span>Ресурспаки</span><i></i><span>Плагины</span><i></i><span>Сборки</span><i></i><span>Колесо Фортуны</span><i></i><span>Прямые загрузки</span><i></i><span>Фоновая музыка</span><i></i>
+      </div>
+    </div>
 
     <section class="catalog" id="catalog" aria-labelledby="sectionTitle">
       <div class="catalog-head">
@@ -237,6 +190,85 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="showcase" id="showcase" aria-labelledby="showcaseTitle">
+      <div class="showcase-head reveal">
+        <div>
+          <p class="section-kicker">Возможности КУБОХАБ</p>
+          <h2 id="showcaseTitle">Больше, чем просто каталог</h2>
+        </div>
+        <p class="showcase-lead">Живые описания, прямое скачивание, колесо фортуны, медиагалерея и приятные мелочи — всё в одном чёрном интерфейсе.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card feature-card--lead reveal" data-tilt>
+          <div class="feature-media">
+            <img src="assets/img/hero-world.jpg" alt="Блочный мир с шейдерами на закате" loading="lazy" decoding="async">
+            <span class="feature-badge"><span data-icon="shaders"></span> Шейдеры и атмосфера</span>
+          </div>
+          <div class="feature-body">
+            <h3>Мир, который хочется исследовать</h3>
+            <p>Пять разделов, живой поиск, фильтры по версиям и загрузчикам. Найди мод, шейдер или сборку под свой стиль игры.</p>
+            <div class="feature-tags"><span class="tag">5 разделов</span><span class="tag">Живой поиск</span><span class="tag">Фильтры</span></div>
+            <button class="btn btn-primary feature-btn" type="button" data-scroll="#catalog"><span class="action-icon" data-icon="search"></span>Открыть каталог</button>
+          </div>
+        </article>
+        <article class="feature-card reveal" data-tilt>
+          <div class="feature-media">
+            <img src="assets/img/feature-wheel.jpg" alt="Светящееся колесо фортуны" loading="lazy" decoding="async">
+            <span class="feature-badge"><span data-icon="wheel"></span> Колесо Фортуны</span>
+          </div>
+          <div class="feature-body">
+            <h3>Доверься случаю</h3>
+            <p>Выбери жанры, раскрути колесо и получи случайную сборку. С конфетти, звуком и историей выпавших сборок.</p>
+            <button class="btn btn-primary feature-btn" id="promoWheelBtn" type="button"><span class="action-icon" data-icon="wheel"></span>Крутить колесо</button>
+          </div>
+        </article>
+        <article class="feature-card reveal" data-tilt>
+          <div class="feature-media">
+            <img src="assets/img/feature-chest.jpg" alt="Светящийся сундук с сокровищами" loading="lazy" decoding="async">
+            <span class="feature-badge"><span data-icon="download"></span> Прямые загрузки</span>
+          </div>
+          <div class="feature-body">
+            <h3>Скачивание без лишних шагов</h3>
+            <p>Файл загружается прямо на сайте: прогресс, исходное имя и никаких переходов на сторонние страницы.</p>
+            <button class="btn btn-ghost feature-btn" type="button" data-scroll="#catalog"><span class="action-icon" data-icon="download"></span>Найти файл</button>
+          </div>
+        </article>
+      </div>
+      <div class="mini-features">
+        <div class="mini-feature reveal"><span class="mini-icon" data-icon="spark"></span><div><strong>Умный перефраз</strong><p>Описания переписываются на лету и сохраняют факты.</p></div></div>
+        <div class="mini-feature reveal"><span class="mini-icon" data-icon="bolt"></span><div><strong>Кэш и офлайн</strong><p>Каталог открывается быстро и не теряет данные без сети.</p></div></div>
+        <div class="mini-feature reveal"><span class="mini-icon" data-icon="chest"></span><div><strong>Пасхалки</strong><p>Konami-код, секретный сундук и крипер на свободе.</p></div></div>
+        <div class="mini-feature reveal"><span class="mini-icon" data-icon="music"></span><div><strong>Фоновая музыка</strong><p>Спокойный эмбиент — включается по желанию.</p><button class="link-btn" id="musicPromoBtn" type="button" aria-pressed="false">Включить музыку</button></div></div>
+      </div>
+    </section>
+
+    <section class="media-section" id="media" aria-labelledby="mediaTitle">
+      <div class="showcase-head reveal">
+        <div>
+          <p class="section-kicker">Медиагалерея</p>
+          <h2 id="mediaTitle">Миры, которые можно собрать</h2>
+        </div>
+        <p class="showcase-lead">Нажми на изображение, чтобы открыть его крупнее. Все картинки хранятся локально и не требуют интернета.</p>
+      </div>
+      <div class="media-grid">
+        <button class="media-card reveal" type="button" data-lightbox="assets/img/feature-magic.jpg" data-lightbox-alt="Магический портал в блочном мире"><img src="assets/img/feature-magic.jpg" alt="Магический портал в блочном мире" loading="lazy" decoding="async"><span class="media-caption">Магия и приключения</span></button>
+        <button class="media-card reveal" type="button" data-lightbox="assets/img/gallery-tech.jpg" data-lightbox-alt="Блочная фабрика с зелёной энергией"><img src="assets/img/gallery-tech.jpg" alt="Блочная фабрика с зелёной энергией" loading="lazy" decoding="async"><span class="media-caption">Техно и индустрия</span></button>
+        <button class="media-card reveal" type="button" data-lightbox="assets/img/gallery-cave.jpg" data-lightbox-alt="Тёмная пещера с зелёными кристаллами"><img src="assets/img/gallery-cave.jpg" alt="Тёмная пещера с зелёными кристаллами" loading="lazy" decoding="async"><span class="media-caption">Хоррор и пещеры</span></button>
+        <button class="media-card reveal" type="button" data-lightbox="assets/img/feature-wheel.jpg" data-lightbox-alt="Колесо Фортуны"><img src="assets/img/feature-wheel.jpg" alt="Колесо Фортуны" loading="lazy" decoding="async"><span class="media-caption">Колесо Фортуны</span></button>
+      </div>
+    </section>
+
+    <section class="cta-band reveal" aria-labelledby="ctaTitle">
+      <div class="cta-glow" aria-hidden="true"></div>
+      <p class="section-kicker">Готов к приключению?</p>
+      <h2 id="ctaTitle">Собери свой идеальный Minecraft</h2>
+      <p>Открой каталог или доверься колесу — и найди то, что изменит игру.</p>
+      <div class="cta-actions">
+        <button class="btn btn-primary" type="button" data-scroll="#catalog"><span class="action-icon" data-icon="search"></span>В каталог</button>
+        <button class="btn btn-ghost" id="ctaWheelBtn" type="button"><span class="action-icon" data-icon="wheel"></span>Колесо Фортуны</button>
       </div>
     </section>
   </main>

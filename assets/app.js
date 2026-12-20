@@ -29,6 +29,7 @@
     wheel: ['...##...', '.#....#.', '#..##..#', '#.#..#.#', '#.#..#.#', '#..##..#', '.#....#.', '...##...'],
     sound: ['....#...', '...##...', '..###.#.', '..###..#', '..###..#', '..###.#.', '...##...', '....#...'],
     mute: ['....#...', '...##...', '..###.#.', '..###..#', '..###..#', '..###.#.', '...##...', '....#...'],
+    music: ['.....##.', '....####', '....##.#', '....##..', '....##..', '..####..', '.######.', '..####..'],
     settings: ['..#..#..', '.######.', '##.##.##', '.#.##.#.', '.#.##.#.', '##.##.##', '.######.', '..#..#..'],
     search: ['..####..', '.#....#.', '#......#', '#......#', '#......#', '.#....#.', '..####.#', '.......#'],
     download: ['...##...', '...##...', '...##...', '########', '.######.', '..####..', '...##...', '........'],
@@ -169,7 +170,8 @@
     apiKey: '',
     apiEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
     apiModel: 'openai/gpt-4o-mini',
-    sound: true
+    sound: true,
+    music: false
   };
 
   /* ------------------------------------------------------------------ */
@@ -227,6 +229,10 @@
     settingsModal: $('#settingsModal'),
     settingsForm: $('#settingsForm'),
     settingsBtn: $('#settingsBtn'),
+    musicToggle: $('#musicToggle'),
+    musicPromoBtn: $('#musicPromoBtn'),
+    promoWheelBtn: $('#promoWheelBtn'),
+    ctaWheelBtn: $('#ctaWheelBtn'),
     soundToggle: $('#soundToggle'),
     soundSlot: $('#soundToggle .icon-slot'),
     modeLocal: $('#modeLocal'),
@@ -271,6 +277,7 @@
     const merged = Object.assign({}, DEFAULT_SETTINGS, saved);
     if (merged.rewriteMode !== 'llm' && merged.rewriteMode !== 'local') merged.rewriteMode = 'local';
     merged.sound = merged.sound !== false;
+    merged.music = merged.music === true;
     return merged;
   }
   function persistSettings() {
@@ -1118,6 +1125,11 @@
       const active = btn.dataset.tab === state.tab;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (active) {
+        btn.classList.remove('is-pop');
+        void btn.offsetWidth;
+        btn.classList.add('is-pop');
+      }
     });
   }
 
@@ -1424,7 +1436,11 @@
 
   function openLightbox(url, alt) {
     closeLightbox();
-    const safe = sanitizeUrl(url);
+    let safe = null;
+    try {
+      const parsed = new URL(url, window.location.href);
+      if (['http:', 'https:', 'file:', 'blob:'].includes(parsed.protocol)) safe = parsed.href;
+    } catch (_) { safe = null; }
     if (!safe) return;
     const wrap = document.createElement('div');
     wrap.className = 'lightbox';
@@ -1506,6 +1522,32 @@
   function primaryFile(version) {
     if (!version || !Array.isArray(version.files) || !version.files.length) return null;
     return version.files.find((f) => f.primary) || version.files[0];
+  }
+
+  function resolveAuthorUrl(project) {
+    if (!project) return '';
+    const candidates = [project.source_url, project.wiki_url];
+    const body = String(project.body || '');
+    const linkRe = /\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g;
+    let match;
+    let guard = 0;
+    while ((match = linkRe.exec(body)) !== null && guard < 12) {
+      candidates.push(match[1]);
+      guard++;
+    }
+    for (const raw of candidates) {
+      const safe = sanitizeUrl(raw);
+      if (!safe) continue;
+      try {
+        const parsed = new URL(safe);
+        const host = parsed.hostname.toLowerCase();
+        if (/(modrinth|youtube|youtu\.be|imgur|discord|patreon|ko-fi|buymeacoffee|twitter|x\.com|reddit|twitch)/i.test(host)) continue;
+        if (/\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(parsed.pathname)) continue;
+        return safe;
+      } catch (_) { /* skip invalid */ }
+    }
+    const kind = project.project_type || 'mod';
+    return `https://modrinth.com/${kind}/${encodeURIComponent(project.slug || project.id)}`;
   }
 
   function bumpText(el) {
@@ -1976,6 +2018,7 @@
     const iconHtml = iconUrl
       ? `<img class="project-icon" id="pmIcon" src="${escapeHtml(iconUrl)}" alt="" loading="eager" decoding="async">`
       : `<div class="project-icon project-icon-fallback">${pixelSvg(projectInitial(type))}</div>`;
+    const authorUrl = resolveAuthorUrl(project);
 
     els.modalContent.innerHTML = `
       <div class="project-hero">
@@ -2004,7 +2047,10 @@
             <span id="pmFileInfo">Файл не выбран</span>
             <span id="pmVersionMeta" class="muted-note"></span>
           </div>
-          <button class="btn btn-primary pixel-btn" id="pmDownloadBtn" type="button"><span class="action-icon">${pixelSvg('download')}</span><span id="pmDownloadLabel" class="btn-label">Скачать</span></button>
+          <div class="download-actions">
+            <button class="btn btn-primary pixel-btn" id="pmDownloadBtn" type="button"><span class="action-icon">${pixelSvg('download')}</span><span id="pmDownloadLabel" class="btn-label">Скачать</span></button>
+            <a class="btn btn-ghost author-btn" id="pmAuthorBtn" href="${escapeHtml(authorUrl)}" target="_blank" rel="noopener noreferrer" title="Открыть страницу автора в новой вкладке"><span class="action-icon">${pixelSvg('external')}</span>Скачать у автора</a>
+          </div>
         </div>
       </div>
       <div class="project-body">
@@ -2289,6 +2335,197 @@
         playTone(ctx, freq / 2, i * 0.095, 0.22, 0.03, 'triangle');
       });
     } catch (_) { /* ignore audio errors */ }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Optional ambient music (Web Audio API)                             */
+  /* ------------------------------------------------------------------ */
+
+  const musicState = {
+    ctx: null,
+    master: null,
+    timer: null,
+    playing: false,
+    chordIndex: 0,
+    autostartArmed: false
+  };
+
+  const MUSIC_CHORDS = [
+    [130.81, 196.00, 329.63, 493.88],
+    [110.00, 164.81, 261.63, 392.00],
+    [87.31, 130.81, 220.00, 329.63],
+    [98.00, 146.83, 246.94, 392.00]
+  ];
+  const MUSIC_BELLS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+
+  function createMusicReverb(ctx) {
+    const seconds = 3.2;
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = impulse.getChannelData(channel);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.4);
+      }
+    }
+    const convolver = ctx.createConvolver();
+    convolver.buffer = impulse;
+    return convolver;
+  }
+
+  function ensureMusicContext() {
+    if (musicState.ctx) return musicState.ctx;
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return null;
+      const ctx = new AudioCtor();
+      const master = ctx.createGain();
+      master.gain.value = 0.0001;
+      const dry = ctx.createGain();
+      dry.gain.value = 0.72;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.34;
+      const reverb = createMusicReverb(ctx);
+      master.connect(dry).connect(ctx.destination);
+      master.connect(reverb).connect(wet).connect(ctx.destination);
+      musicState.ctx = ctx;
+      musicState.master = master;
+      return ctx;
+    } catch (_) { return null; }
+  }
+
+  function schedulePadNote(ctx, freq, start, duration, volume, type) {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, start);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(750, start);
+    filter.frequency.linearRampToValueAtTime(1500, start + duration * 0.5);
+    filter.frequency.linearRampToValueAtTime(800, start + duration);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + 1.8);
+    gain.gain.setValueAtTime(volume, Math.max(start + 1.9, start + duration - 2.1));
+    gain.gain.linearRampToValueAtTime(0.0001, start + duration);
+    osc.connect(filter).connect(gain).connect(musicState.master);
+    osc.start(start);
+    osc.stop(start + duration + 0.1);
+  }
+
+  function scheduleBellNote(ctx, freq, start, volume) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 2.6);
+    osc.connect(gain).connect(musicState.master);
+    osc.start(start);
+    osc.stop(start + 2.7);
+  }
+
+  function scheduleMusicChord() {
+    const ctx = musicState.ctx;
+    if (!ctx || !musicState.master) return;
+    const now = ctx.currentTime + 0.08;
+    const chord = MUSIC_CHORDS[musicState.chordIndex % MUSIC_CHORDS.length];
+    musicState.chordIndex++;
+    const duration = 7.6;
+    chord.forEach((freq, index) => {
+      schedulePadNote(ctx, freq, now + index * 0.06, duration, 0.055 / (1 + index * 0.16), index % 2 ? 'triangle' : 'sine');
+      schedulePadNote(ctx, freq * 2, now + 0.12 + index * 0.04, duration * 0.85, 0.012, 'sine');
+    });
+    for (let i = 0; i < 3; i++) {
+      const delay = 1.1 + Math.random() * 4.8;
+      const freq = MUSIC_BELLS[Math.floor(Math.random() * MUSIC_BELLS.length)];
+      scheduleBellNote(ctx, freq, now + delay, 0.031);
+    }
+  }
+
+  function startMusic() {
+    const ctx = ensureMusicContext();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const master = musicState.master;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.linearRampToValueAtTime(0.14, now + 2.2);
+    clearInterval(musicState.timer);
+    scheduleMusicChord();
+    musicState.timer = setInterval(scheduleMusicChord, 6800);
+    musicState.playing = true;
+    updateMusicUI();
+    return true;
+  }
+
+  function stopMusic() {
+    clearInterval(musicState.timer);
+    musicState.timer = null;
+    musicState.playing = false;
+    const ctx = musicState.ctx;
+    if (ctx && musicState.master) {
+      const now = ctx.currentTime;
+      musicState.master.gain.cancelScheduledValues(now);
+      musicState.master.gain.setValueAtTime(Math.max(0.0001, musicState.master.gain.value), now);
+      musicState.master.gain.linearRampToValueAtTime(0.0001, now + 1.1);
+    }
+    updateMusicUI();
+  }
+
+  function updateMusicUI() {
+    const playing = Boolean(settings.music);
+    if (els.musicToggle) {
+      els.musicToggle.classList.toggle('is-playing', playing);
+      els.musicToggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      const label = playing ? 'Выключить фоновую музыку' : 'Включить фоновую музыку';
+      els.musicToggle.setAttribute('aria-label', label);
+      els.musicToggle.title = label;
+    }
+    if (els.musicPromoBtn) {
+      els.musicPromoBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      els.musicPromoBtn.textContent = playing ? 'Выключить музыку' : 'Включить музыку';
+    }
+  }
+
+  function toggleMusic(force) {
+    const next = typeof force === 'boolean' ? force : !settings.music;
+    if (next) {
+      const ok = startMusic();
+      if (!ok) {
+        settings.music = false;
+        persistSettings();
+        updateMusicUI();
+        toast('Не удалось включить музыку в этом браузере.', 'error');
+        return;
+      }
+      settings.music = true;
+      persistSettings();
+      updateMusicUI();
+      toast('Фоновая музыка включена', 'info');
+    } else {
+      stopMusic();
+      settings.music = false;
+      persistSettings();
+      updateMusicUI();
+      toast('Фоновая музыка выключена', 'info');
+    }
+  }
+
+  function armMusicAutostart() {
+    if (musicState.autostartArmed) return;
+    musicState.autostartArmed = true;
+    const resume = () => {
+      window.removeEventListener('pointerdown', resume);
+      window.removeEventListener('keydown', resume);
+      musicState.autostartArmed = false;
+      if (settings.music && !musicState.playing) startMusic();
+    };
+    window.addEventListener('pointerdown', resume, { passive: true });
+    window.addEventListener('keydown', resume);
   }
 
   /* ------------------------------------------------------------------ */
@@ -2870,6 +3107,7 @@
 
   function enterWheelView() {
     els.catalog.classList.add('wheel-mode');
+    document.body.classList.add('wheel-mode');
     els.hero.hidden = true;
     els.listView.hidden = true;
     els.wheelSection.hidden = false;
@@ -2884,12 +3122,73 @@
   }
 
   function leaveWheelView() {
+    document.body.classList.remove('wheel-mode');
     if (wheel.spinning) {
       wheel.token++;
       wheel.spinning = false;
       els.wheelFrame.classList.remove('is-spinning');
       updateSpinButton();
     }
+  }
+
+  function initReveal() {
+    const items = $$('.reveal');
+    if (!items.length) return;
+    if (reducedMotion() || !('IntersectionObserver' in window)) {
+      items.forEach((item) => item.classList.add('is-visible'));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+    items.forEach((item) => observer.observe(item));
+
+    let scheduled = false;
+    const revealInView = () => {
+      scheduled = false;
+      const viewport = window.innerHeight || document.documentElement.clientHeight || 900;
+      items.forEach((item) => {
+        if (item.classList.contains('is-visible')) return;
+        const rect = item.getBoundingClientRect();
+        if (rect.top < viewport * 0.97 && rect.bottom > 0) {
+          item.classList.add('is-visible');
+          observer.unobserve(item);
+        }
+      });
+    };
+    const requestReveal = () => {
+      if (scheduled) return;
+      scheduled = true;
+      if (document.hidden) { revealInView(); return; }
+      requestAnimationFrame(revealInView);
+    };
+    window.addEventListener('scroll', requestReveal, { passive: true });
+    window.addEventListener('resize', requestReveal);
+    requestReveal();
+    setTimeout(() => { revealInView(); }, 450);
+  }
+
+  function initFeatureTilt() {
+    if (reducedMotion() || !window.matchMedia || window.matchMedia('(hover: none)').matches) return;
+    $$('.feature-card[data-tilt]').forEach((card) => {
+      card.addEventListener('pointermove', (event) => {
+        if (event.pointerType === 'touch') return;
+        const rect = card.getBoundingClientRect();
+        const px = (event.clientX - rect.left) / rect.width - 0.5;
+        const py = (event.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `perspective(900px) rotateX(${(-py * 5).toFixed(2)}deg) rotateY(${(px * 6).toFixed(2)}deg) translateY(-3px)`;
+      });
+      card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+    });
+  }
+
+  function openWheelFromPromo() {
+    navigate('modpacks', 'wheel');
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
 
   /* ------------------------------------------------------------------ */
@@ -2910,6 +3209,10 @@
     els.modpackListBtn.addEventListener('click', () => navigate('modpacks', 'list'));
     els.wheelOpenBtn.addEventListener('click', () => navigate('modpacks', 'wheel'));
     els.backToListBtn.addEventListener('click', () => navigate('modpacks', 'list'));
+    if (els.promoWheelBtn) els.promoWheelBtn.addEventListener('click', openWheelFromPromo);
+    if (els.ctaWheelBtn) els.ctaWheelBtn.addEventListener('click', openWheelFromPromo);
+    if (els.musicToggle) els.musicToggle.addEventListener('click', () => toggleMusic());
+    if (els.musicPromoBtn) els.musicPromoBtn.addEventListener('click', () => toggleMusic());
 
     els.filterForm.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -2989,6 +3292,17 @@
         const root = event.target.closest('.modal-root');
         if (root === els.modalRoot) closeOverlay(els.modalRoot);
         if (root === els.settingsRoot) closeOverlay(els.settingsRoot);
+      }
+      const scrollTrigger = event.target.closest('[data-scroll]');
+      if (scrollTrigger) {
+        const target = document.querySelector(scrollTrigger.dataset.scroll);
+        if (target) target.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+        return;
+      }
+      const mediaCard = event.target.closest('.media-card[data-lightbox]');
+      if (mediaCard) {
+        openLightbox(mediaCard.dataset.lightbox, mediaCard.dataset.lightboxAlt || '');
+        return;
       }
       const openProject = event.target.closest('[data-open-project]');
       if (openProject) {
@@ -3131,6 +3445,10 @@
     setInitialIcons();
     initImagesErrorHandler();
     bindEvents();
+    updateMusicUI();
+    if (settings.music) armMusicAutostart();
+    initReveal();
+    initFeatureTilt();
     updateTabChrome();
     renderLoaderOptions();
     applyRoute(true);
