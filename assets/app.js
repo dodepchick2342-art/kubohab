@@ -154,6 +154,26 @@
     entities: 'Сущности', models: 'Модели', environment: 'Окружение', gui: 'Интерфейс', items: 'Предметы', font: 'Шрифты'
   };
 
+  const CATEGORY_COLORS = {
+    adventure: 'amber', challenging: 'red', combat: 'red', cursed: 'violet', decoration: 'pink',
+    economy: 'amber', equipment: 'orange', food: 'orange', 'game-mechanics': 'cyan', library: 'blue',
+    magic: 'violet', management: 'blue', minigame: 'pink', mobs: 'red', multiplayer: 'green',
+    optimization: 'blue', quests: 'amber', social: 'pink', storage: 'orange', technology: 'cyan',
+    transportation: 'blue', utility: 'green', worldgen: 'green', 'kitchen-sink': 'amber',
+    lightweight: 'green', realistic: 'cyan', simplistic: 'green', 'vanilla-like': 'green',
+    tweaks: 'cyan', locale: 'orange', modded: 'violet', atmosphere: 'violet', bloom: 'amber',
+    foliage: 'green', fantasy: 'violet', shadows: 'blue', reflections: 'cyan', pbr: 'cyan',
+    'colored-lighting': 'pink', models: 'orange', entities: 'green', audio: 'pink', gui: 'blue'
+  };
+  const COLOR_KEYS = ['green', 'cyan', 'violet', 'amber', 'pink', 'orange', 'blue', 'red'];
+
+  function categoryColorClass(cat) {
+    if (CATEGORY_COLORS[cat]) return CATEGORY_COLORS[cat];
+    let hash = 0;
+    for (const ch of String(cat || '')) hash = ((hash * 31) + ch.charCodeAt(0)) | 0;
+    return COLOR_KEYS[Math.abs(hash) % COLOR_KEYS.length];
+  }
+
   const WHEEL_GENRES = [
     { id: 'horror', label: 'Хоррор', icon: 'skull', q: 'horror' },
     { id: 'adventure', label: 'Приключения', icon: 'sword', cat: 'adventure' },
@@ -233,6 +253,14 @@
     musicPromoBtn: $('#musicPromoBtn'),
     promoWheelBtn: $('#promoWheelBtn'),
     ctaWheelBtn: $('#ctaWheelBtn'),
+    creeperBoard: $('#creeperBoard'),
+    creeperStart: $('#creeperStart'),
+    creeperStatus: $('#creeperStatus'),
+    creeperBest: $('#creeperBest'),
+    memoryBoard: $('#memoryBoard'),
+    memoryStart: $('#memoryStart'),
+    memoryStatus: $('#memoryStatus'),
+    memoryBest: $('#memoryBest'),
     soundToggle: $('#soundToggle'),
     soundSlot: $('#soundToggle .icon-slot'),
     modeLocal: $('#modeLocal'),
@@ -1151,7 +1179,7 @@
       if (seen.has(cat)) continue;
       if (LOADER_KEYS.has(cat)) continue;
       seen.add(cat);
-      out.push({ text: categoryLabel(cat), cls: '' });
+      out.push({ text: categoryLabel(cat), cls: `cat cat-${categoryColorClass(cat)}` });
       if (out.length >= 3) break;
     }
     if (out.length < 3) {
@@ -1983,7 +2011,7 @@
     (project.categories || []).forEach((cat) => {
       if (LOADER_KEYS.has(cat) || seenTags.has(cat)) return;
       seenTags.add(cat);
-      trashTags.push(`<span class="tag">${escapeHtml(categoryLabel(cat))}</span>`);
+      trashTags.push(`<span class="tag cat cat-${categoryColorClass(cat)}">${escapeHtml(categoryLabel(cat))}</span>`);
     });
     (project.loaders || []).forEach((loader) => {
       if (seenTags.has(loader)) return;
@@ -3131,6 +3159,240 @@
     }
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Mini-games                                                         */
+  /* ------------------------------------------------------------------ */
+
+  const CREEPER_BEST_KEY = 'kubohab.game.creeper.best';
+  const MEMORY_BEST_KEY = 'kubohab.game.memory.best';
+  const MEMORY_ICONS = [
+    { icon: 'mods', pair: 0 },
+    { icon: 'textures', pair: 1 },
+    { icon: 'shaders', pair: 2 },
+    { icon: 'plugins', pair: 3 },
+    { icon: 'modpacks', pair: 4 },
+    { icon: 'wheel', pair: 5 }
+  ];
+  const creeperGame = { cells: [], active: false, score: 0, timeLeft: 15, spawnTimer: null, hideTimer: null, countdownTimer: null, lastIndex: -1 };
+  const memoryGame = { first: null, second: null, lock: false, active: false, moves: 0, matched: 0, pairs: 6 };
+
+  function readBest(key) {
+    const value = Number(storageGet(key));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+  function updateCreeperBest() {
+    if (!els.creeperBest) return;
+    const best = readBest(CREEPER_BEST_KEY);
+    els.creeperBest.textContent = best ? `Рекорд: ${best}` : 'Рекорд: —';
+  }
+  function updateMemoryBest() {
+    if (!els.memoryBest) return;
+    const best = readBest(MEMORY_BEST_KEY);
+    els.memoryBest.textContent = best ? `Ходов: ${best}` : 'Ходов: —';
+  }
+  function updateCreeperStatus() {
+    if (!els.creeperStatus) return;
+    if (creeperGame.active) {
+      els.creeperStatus.innerHTML = `Очки: <strong>${creeperGame.score}</strong> · Осталось: <strong>${Math.max(0, creeperGame.timeLeft)}</strong> с`;
+    } else {
+      els.creeperStatus.textContent = '15 секунд на реакцию';
+    }
+  }
+  function hideCreeper() {
+    creeperGame.cells.forEach((cell) => cell.classList.remove('is-up'));
+    clearTimeout(creeperGame.hideTimer);
+  }
+  function spawnCreeper() {
+    if (!creeperGame.active || !creeperGame.cells.length) return;
+    hideCreeper();
+    const total = creeperGame.cells.length;
+    let index = Math.floor(Math.random() * total);
+    if (total > 1 && index === creeperGame.lastIndex) index = (index + 1 + Math.floor(Math.random() * (total - 1))) % total;
+    creeperGame.lastIndex = index;
+    const cell = creeperGame.cells[index];
+    cell.classList.remove('is-hit', 'is-miss');
+    cell.classList.add('is-up');
+    creeperGame.hideTimer = setTimeout(() => { if (cell.classList.contains('is-up')) cell.classList.remove('is-up'); }, 620);
+  }
+  function handleCreeperClick(cell) {
+    if (!creeperGame.active) return;
+    if (cell.classList.contains('is-up')) {
+      creeperGame.score += 1;
+      cell.classList.remove('is-up');
+      cell.classList.add('is-hit');
+      setTimeout(() => cell.classList.remove('is-hit'), 320);
+      playTick(0.05);
+      updateCreeperStatus();
+      clearInterval(creeperGame.spawnTimer);
+      const delay = Math.max(460, 760 - creeperGame.score * 14);
+      creeperGame.spawnTimer = setInterval(spawnCreeper, delay);
+      spawnCreeper();
+    } else {
+      cell.classList.add('is-miss');
+      setTimeout(() => cell.classList.remove('is-miss'), 240);
+    }
+  }
+  function startCreeperGame() {
+    clearInterval(creeperGame.spawnTimer);
+    clearInterval(creeperGame.countdownTimer);
+    clearTimeout(creeperGame.hideTimer);
+    creeperGame.cells.forEach((cell) => cell.classList.remove('is-up', 'is-hit', 'is-miss'));
+    creeperGame.active = true;
+    creeperGame.score = 0;
+    creeperGame.timeLeft = 15;
+    creeperGame.lastIndex = -1;
+    if (els.creeperStart) els.creeperStart.textContent = 'Заново';
+    updateCreeperStatus();
+    spawnCreeper();
+    creeperGame.spawnTimer = setInterval(spawnCreeper, 760);
+    creeperGame.countdownTimer = setInterval(() => {
+      creeperGame.timeLeft -= 1;
+      if (creeperGame.timeLeft <= 0) finishCreeperGame();
+      else updateCreeperStatus();
+    }, 1000);
+  }
+  function finishCreeperGame() {
+    clearInterval(creeperGame.spawnTimer);
+    clearInterval(creeperGame.countdownTimer);
+    clearTimeout(creeperGame.hideTimer);
+    creeperGame.spawnTimer = null;
+    creeperGame.countdownTimer = null;
+    creeperGame.active = false;
+    hideCreeper();
+    const score = creeperGame.score;
+    if (els.creeperStart) els.creeperStart.textContent = 'Играть';
+    const best = readBest(CREEPER_BEST_KEY);
+    let record = false;
+    if (score > best) { storageSet(CREEPER_BEST_KEY, String(score)); updateCreeperBest(); record = true; }
+    if (els.creeperStatus) els.creeperStatus.innerHTML = `Раунд окончен · Очки: <strong>${score}</strong>`;
+    if (record) {
+      toast(`Новый рекорд «Поймай крипера»: ${score}!`, 'egg');
+      spawnPixelBurst({ origin: els.creeperBoard, count: 26, spread: 120 });
+    } else {
+      toast(`Раунд окончен: ${score} ${plural(score, 'крипер', 'крипера', 'криперов')}`, 'info');
+    }
+    if (settings.sound) playFanfare();
+  }
+
+  function shuffleArray(items) {
+    const arr = items.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function createMemoryDeck() {
+    const deck = [];
+    MEMORY_ICONS.forEach((item) => { deck.push({ ...item }); deck.push({ ...item }); });
+    return shuffleArray(deck);
+  }
+  function renderMemoryBoard(deck) {
+    if (!els.memoryBoard) return;
+    els.memoryBoard.innerHTML = '';
+    deck.forEach((card, index) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `memory-card mem-${card.pair}`;
+      btn.dataset.pair = String(card.pair);
+      btn.setAttribute('aria-label', `Карточка ${index + 1}`);
+      btn.innerHTML = `<span class="memory-inner"><span class="memory-face memory-front" aria-hidden="true"></span><span class="memory-face memory-back" aria-hidden="true">${pixelSvg(card.icon)}</span></span>`;
+      btn.addEventListener('click', () => flipMemoryCard(btn));
+      els.memoryBoard.appendChild(btn);
+    });
+  }
+  function updateMemoryStatus() {
+    if (!els.memoryStatus) return;
+    if (memoryGame.active) {
+      els.memoryStatus.innerHTML = `Ходы: <strong>${memoryGame.moves}</strong> · Найдено: <strong>${memoryGame.matched}/${memoryGame.pairs}</strong>`;
+    } else {
+      els.memoryStatus.textContent = '6 пар · нажми «Играть»';
+    }
+  }
+  function flipMemoryCard(btn) {
+    if (!memoryGame.active || memoryGame.lock || btn.classList.contains('is-flipped') || btn.classList.contains('is-matched')) return;
+    btn.classList.add('is-flipped');
+    if (!memoryGame.first) { memoryGame.first = btn; return; }
+    memoryGame.second = btn;
+    memoryGame.moves += 1;
+    memoryGame.lock = true;
+    updateMemoryStatus();
+    if (memoryGame.first.dataset.pair === btn.dataset.pair) {
+      memoryGame.first.classList.add('is-matched');
+      btn.classList.add('is-matched');
+      memoryGame.first = null;
+      memoryGame.second = null;
+      memoryGame.lock = false;
+      memoryGame.matched += 1;
+      playTick(0.045);
+      updateMemoryStatus();
+      if (memoryGame.matched === memoryGame.pairs) finishMemoryGame();
+    } else {
+      window.setTimeout(() => {
+        if (memoryGame.first) memoryGame.first.classList.remove('is-flipped');
+        if (memoryGame.second) memoryGame.second.classList.remove('is-flipped');
+        memoryGame.first = null;
+        memoryGame.second = null;
+        memoryGame.lock = false;
+      }, 760);
+    }
+  }
+  function startMemoryGame() {
+    memoryGame.active = true;
+    memoryGame.lock = false;
+    memoryGame.first = null;
+    memoryGame.second = null;
+    memoryGame.moves = 0;
+    memoryGame.matched = 0;
+    renderMemoryBoard(createMemoryDeck());
+    if (els.memoryStart) els.memoryStart.textContent = 'Перемешать';
+    updateMemoryStatus();
+  }
+  function finishMemoryGame() {
+    memoryGame.active = false;
+    if (els.memoryStart) els.memoryStart.textContent = 'Играть';
+    const moves = memoryGame.moves;
+    const best = readBest(MEMORY_BEST_KEY);
+    let record = false;
+    if (!best || moves < best) {
+      storageSet(MEMORY_BEST_KEY, String(moves));
+      updateMemoryBest();
+      record = true;
+    }
+    if (els.memoryStatus) els.memoryStatus.innerHTML = `Готово! Ходов: <strong>${moves}</strong>`;
+    if (record) {
+      toast(`Новый рекорд «Пиксельная память»: ${moves} ходов!`, 'egg');
+      spawnPixelBurst({ origin: els.memoryBoard, count: 30, spread: 140 });
+    } else {
+      toast(`Память тренированная: ${moves} ходов`, 'info');
+    }
+    if (settings.sound) playFanfare();
+  }
+  function initGames() {
+    if (els.creeperBoard) {
+      els.creeperBoard.innerHTML = '';
+      creeperGame.cells = [];
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'game-cell';
+        cell.dataset.index = String(i);
+        cell.setAttribute('aria-label', `Клетка ${i + 1}`);
+        cell.innerHTML = `<span class="cell-creeper" aria-hidden="true">${creeperLogo()}</span>`;
+        cell.addEventListener('click', () => handleCreeperClick(cell));
+        els.creeperBoard.appendChild(cell);
+        creeperGame.cells.push(cell);
+      }
+    }
+    if (els.creeperStart) els.creeperStart.addEventListener('click', startCreeperGame);
+    if (els.memoryStart) els.memoryStart.addEventListener('click', startMemoryGame);
+    updateCreeperBest();
+    updateMemoryBest();
+    updateCreeperStatus();
+    updateMemoryStatus();
+    if (els.memoryBoard) renderMemoryBoard(createMemoryDeck());
+  }
+
   function initReveal() {
     const items = $$('.reveal');
     if (!items.length) return;
@@ -3445,6 +3707,7 @@
     setInitialIcons();
     initImagesErrorHandler();
     bindEvents();
+    initGames();
     updateMusicUI();
     if (settings.music) armMusicAutostart();
     initReveal();
