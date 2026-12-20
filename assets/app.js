@@ -1521,30 +1521,63 @@
   /* Project modal                                                      */
   /* ------------------------------------------------------------------ */
 
-  function versionKey(v) { return String(v.id || v.version_number || v.name || ''); }
+  const LOADER_LABELS = {
+    fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt', liteloader: 'LiteLoader',
+    modloader: 'ModLoader', paper: 'Paper', spigot: 'Spigot', purpur: 'Purpur', bukkit: 'Bukkit',
+    folia: 'Folia', velocity: 'Velocity', bungeecord: 'BungeeCord', waterfall: 'Waterfall',
+    iris: 'Iris', optifine: 'OptiFine', canvas: 'Canvas', vanilla: 'Vanilla', minecraft: 'Minecraft', sponge: 'Sponge'
+  };
 
-  function versionOptionLabel(v) {
-    const versions = (v.game_versions || []).slice(0, 2).join(', ');
-    const loaders = (v.loaders || []).join(', ');
-    const bits = [v.version_number || v.name || 'версия'];
-    if (versions) bits.push(versions);
-    if (loaders) bits.push(loaders);
-    if (v.date_published) bits.push(fmtDate(v.date_published));
-    return bits.join(' · ');
+  function loaderLabel(loader) {
+    if (!loader) return 'Minecraft';
+    return LOADER_LABELS[String(loader).toLowerCase()] || categoryLabel(loader);
   }
 
-  function pickVersion(versions) {
-    if (!Array.isArray(versions) || !versions.length) return null;
-    let list = versions.slice();
+  function isStableGameVersion(gv) {
+    return /^\d+\.\d+(?:\.\d+)?$/.test(String(gv || '').trim());
+  }
+
+  function buildVersionGroups(versions) {
+    const groups = [];
+    const seen = new Set();
+    (versions || []).forEach((v) => {
+      const file = primaryFile(v);
+      if (!file || !file.url) return;
+      const stableVersions = (v.game_versions || []).map(String).filter(isStableGameVersion);
+      if (!stableVersions.length) return;
+      const loaders = (v.loaders || []).filter(Boolean);
+      const loaderList = loaders.length ? loaders : [''];
+      stableVersions.forEach((gv) => {
+        loaderList.forEach((loader) => {
+          const key = `${loader || 'any'}|${gv}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          groups.push({ key, loader, gameVersion: gv, version: v, label: `${loaderLabel(loader)} ${gv}` });
+        });
+      });
+    });
+    if (!groups.length) {
+      const fallback = (versions || []).find((v) => {
+        const file = primaryFile(v);
+        return file && file.url;
+      });
+      if (fallback) groups.push({ key: 'latest|any', loader: '', gameVersion: '', version: fallback, label: 'Последняя доступная версия', fallback: true });
+    }
+    return groups;
+  }
+
+  function pickVersionGroup(groups) {
+    if (!Array.isArray(groups) || !groups.length) return null;
+    let list = groups.slice();
     if (state.version) {
-      const byVersion = list.filter((v) => Array.isArray(v.game_versions) && v.game_versions.includes(state.version));
+      const byVersion = list.filter((g) => g.gameVersion === state.version);
       if (byVersion.length) list = byVersion;
     }
     if (state.loader) {
-      const byLoader = list.filter((v) => Array.isArray(v.loaders) && v.loaders.includes(state.loader));
+      const byLoader = list.filter((g) => g.loader === state.loader);
       if (byLoader.length) list = byLoader;
     }
-    return list[0] || versions[0];
+    return list[0] || groups[0];
   }
 
   function primaryFile(version) {
@@ -1554,26 +1587,6 @@
 
   function resolveAuthorUrl(project) {
     if (!project) return '';
-    const candidates = [project.source_url, project.wiki_url];
-    const body = String(project.body || '');
-    const linkRe = /\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g;
-    let match;
-    let guard = 0;
-    while ((match = linkRe.exec(body)) !== null && guard < 12) {
-      candidates.push(match[1]);
-      guard++;
-    }
-    for (const raw of candidates) {
-      const safe = sanitizeUrl(raw);
-      if (!safe) continue;
-      try {
-        const parsed = new URL(safe);
-        const host = parsed.hostname.toLowerCase();
-        if (/(modrinth|youtube|youtu\.be|imgur|discord|patreon|ko-fi|buymeacoffee|twitter|x\.com|reddit|twitch)/i.test(host)) continue;
-        if (/\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(parsed.pathname)) continue;
-        return safe;
-      } catch (_) { /* skip invalid */ }
-    }
     const kind = project.project_type || 'mod';
     return `https://modrinth.com/${kind}/${encodeURIComponent(project.slug || project.id)}`;
   }
@@ -1985,10 +1998,11 @@
     const type = project.project_type || TABS[state.tab].type;
     const info = typeInfo(type);
     const versionsList = Array.isArray(versions) ? versions : [];
-    const selectedVersion = pickVersion(versionsList);
+    const groups = buildVersionGroups(versionsList);
+    const selectedGroup = pickVersionGroup(groups);
     const versionMap = new Map();
-    versionsList.forEach((v) => versionMap.set(versionKey(v), v));
-    const selectedKey = selectedVersion ? versionKey(selectedVersion) : '';
+    groups.forEach((g) => versionMap.set(g.key, g.version));
+    const selectedKey = selectedGroup ? selectedGroup.key : '';
 
     const summaryRaw = project.description || hit?.description || '';
     const summaryLocal = localRewrite(summaryRaw, type, { summary: true, protect: [project.title] });
@@ -2037,9 +2051,10 @@
     if (project.wiki_url) links.push(`<a href="${escapeHtml(sanitizeUrl(project.wiki_url) || '#')}" target="_blank" rel="noopener noreferrer"><span class="action-icon">${pixelSvg('external')}</span> Вики</a>`);
     if (project.discord_url) links.push(`<a href="${escapeHtml(sanitizeUrl(project.discord_url) || '#')}" target="_blank" rel="noopener noreferrer"><span class="action-icon">${pixelSvg('external')}</span> Discord</a>`);
 
-    const versionOptions = versionsList.slice(0, 80).map((v) => {
-      const key = versionKey(v);
-      return `<option value="${escapeHtml(key)}" ${key === selectedKey ? 'selected' : ''}>${escapeHtml(versionOptionLabel(v))}</option>`;
+    const optionGroups = groups.slice(0, 60);
+    if (selectedGroup && !optionGroups.includes(selectedGroup)) optionGroups.unshift(selectedGroup);
+    const versionOptions = optionGroups.map((g) => {
+      return `<option value="${escapeHtml(g.key)}" ${g.key === selectedKey ? 'selected' : ''}>${escapeHtml(g.label)}</option>`;
     }).join('');
 
     const iconUrl = project.icon_url || hit?.icon_url || '';
@@ -2069,7 +2084,7 @@
         <div class="project-download" id="pmDownloadBox">
           <label class="download-version">
             <span>Версия для скачивания</span>
-            <select id="pmVersionSelect" ${versionsList.length ? '' : 'disabled'}>${versionOptions || '<option value="">Нет версий</option>'}</select>
+            <select id="pmVersionSelect" ${groups.length ? '' : 'disabled'}>${versionOptions || '<option value="">Нет версий</option>'}</select>
           </label>
           <div class="download-file">
             <span id="pmFileInfo">Файл не выбран</span>
@@ -2077,7 +2092,7 @@
           </div>
           <div class="download-actions">
             <button class="btn btn-primary pixel-btn" id="pmDownloadBtn" type="button"><span class="action-icon">${pixelSvg('download')}</span><span id="pmDownloadLabel" class="btn-label">Скачать</span></button>
-            <a class="btn btn-ghost author-btn" id="pmAuthorBtn" href="${escapeHtml(authorUrl)}" target="_blank" rel="noopener noreferrer" title="Открыть страницу автора в новой вкладке"><span class="action-icon">${pixelSvg('external')}</span>Скачать у автора</a>
+            <a class="btn btn-ghost author-btn" id="pmAuthorBtn" href="${escapeHtml(authorUrl)}" target="_blank" rel="noopener noreferrer" title="Открыть официальную страницу установки в новой вкладке"><span class="action-icon">${pixelSvg('external')}</span>Скачать у автора</a>
           </div>
         </div>
       </div>
