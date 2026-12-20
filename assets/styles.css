@@ -1,18 +1,16 @@
 @font-face {
-  font-family: 'Press Start 2P';
+  font-family: 'Monocraft';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('fonts/press-cyrillic.woff2') format('woff2');
-  unicode-range: U+0400-045F, U+2116;
+  src: url('fonts/monocraft-regular.ttf') format('truetype');
 }
 @font-face {
-  font-family: 'Press Start 2P';
+  font-family: 'Monocraft';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 700;
   font-display: swap;
-  src: url('fonts/press-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url('fonts/monocraft-bold.ttf') format('truetype');
 }
 @font-face {
   font-family: 'Manrope';
@@ -30,22 +28,7 @@
   src: url('fonts/manrope-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-@font-face {
-  font-family: 'Montserrat';
-  font-style: normal;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url('fonts/montserrat-cyrillic.woff2') format('woff2');
-  unicode-range: U+0400-045F, U+2116;
-}
-@font-face {
-  font-family: 'Montserrat';
-  font-style: normal;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url('fonts/montserrat-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+
 
 :root {
   --bg: #080808;
@@ -70,8 +53,8 @@
   --orange: #FB923C;
   --blue: #60A5FA;
   --red: #F87171;
-  --pixel: 'Press Start 2P', 'Courier New', monospace;
-  --display: 'Montserrat', 'Manrope', sans-serif;
+  --pixel: 'Monocraft', 'Courier New', monospace;
+  --display: 'Monocraft', 'Manrope', monospace;
   --font: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --step: 4px;
   --radius-cut: 10px;
@@ -176,8 +159,8 @@ a:hover { color: #7BF2A6; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .brand-name {
   font-family: var(--pixel);
-  font-weight: 400;
-  font-size: 13px;
+  font-weight: 700;
+  font-size: 15px;
   letter-spacing: .02em;
   line-height: 1.4;
   background: linear-gradient(90deg, var(--green), var(--cyan));
@@ -1251,6 +1234,132 @@ a.mod-row:hover { color: var(--green); }
 .footer-egg:hover { color: var(--green); border-color: #1E5C37; background: #111A13; transform: translateY(-2px) rotate(-3deg); }
 .footer-egg:active { transform: translateY(0) scale(.94); }
 .footer-egg svg { width: 20px; height: 20px; }
+
+.footer-verity { display: flex; justify-content: center; padding: 0 24px 12px; }
+.verity-trigger {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  opacity: .42;
+  filter: saturate(.75);
+  transition: opacity .25s ease, transform .25s ease, filter .25s ease, box-shadow .25s ease;
+}
+.verity-smiley { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.verity-trigger:hover,
+.verity-trigger:focus-visible { opacity: .95; filter: saturate(1); transform: translateY(-2px) rotate(-4deg); }
+.verity-trigger:active { transform: scale(.94); }
+body.disco-mode .verity-trigger { opacity: 1; filter: saturate(1.15) drop-shadow(0 0 12px rgba(255, 214, 102, .8)); }
+
+.disco-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  --disco-pulse: 0;
+  --disco-hue: 0deg;
+  transition: opacity .35s ease, visibility .35s ease;
+}
+body.disco-mode .disco-layer { visibility: visible; opacity: 1; }
+.disco-aura {
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(circle at 18% 28%, rgba(255, 60, 172, .42), transparent 38%),
+    radial-gradient(circle at 82% 18%, rgba(56, 189, 248, .36), transparent 40%),
+    radial-gradient(circle at 50% 92%, rgba(167, 139, 250, .35), transparent 44%);
+  filter: hue-rotate(var(--disco-hue)) brightness(calc(.85 + var(--disco-pulse) * .55));
+  mix-blend-mode: screen;
+  animation: discoAuraDrift 8s ease-in-out infinite alternate;
+}
+.disco-beams {
+  position: absolute;
+  left: 50%;
+  top: clamp(34px, 8vh, 84px);
+  width: 190vmax;
+  height: 190vmax;
+  margin-left: -95vmax;
+  margin-top: -95vmax;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 8deg,
+    rgba(255, 60, 172, .26) 12deg 20deg,
+    transparent 24deg 46deg,
+    rgba(56, 189, 248, .22) 50deg 58deg,
+    transparent 62deg 86deg,
+    rgba(255, 214, 102, .24) 90deg 97deg,
+    transparent 101deg 128deg,
+    rgba(74, 222, 128, .2) 132deg 140deg,
+    transparent 144deg 180deg,
+    rgba(255, 60, 172, .2) 184deg 191deg,
+    transparent 195deg 226deg,
+    rgba(167, 139, 250, .24) 230deg 238deg,
+    transparent 242deg 280deg,
+    rgba(56, 189, 248, .2) 284deg 292deg,
+    transparent 296deg 360deg
+  );
+  filter: blur(7px) hue-rotate(var(--disco-hue)) brightness(calc(.8 + var(--disco-pulse) * .7));
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity .5s ease;
+  animation: discoBeamsSpin 16s linear infinite;
+}
+body.disco-mode .disco-beams { opacity: .95; }
+.disco-spot { position: absolute; border-radius: 50%; filter: blur(55px) hue-rotate(var(--disco-hue)) brightness(calc(.8 + var(--disco-pulse) * .55)); mix-blend-mode: screen; opacity: .7; }
+.disco-spot-1 { width: 52vmax; height: 52vmax; left: -12vmax; top: 12vh; background: rgba(255, 60, 172, .48); animation: discoSpotOne 7s ease-in-out infinite alternate; }
+.disco-spot-2 { width: 46vmax; height: 46vmax; right: -10vmax; top: 22vh; background: rgba(56, 189, 248, .42); animation: discoSpotTwo 9s ease-in-out infinite alternate; }
+.disco-spot-3 { width: 44vmax; height: 44vmax; left: 28vw; bottom: -18vmax; background: rgba(255, 214, 102, .35); animation: discoSpotThree 8s ease-in-out infinite alternate; }
+.disco-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 24vh; background: linear-gradient(180deg, transparent, rgba(255, 92, 214, .18) 40%, rgba(56, 189, 248, .28)); filter: hue-rotate(var(--disco-hue)) brightness(calc(.85 + var(--disco-pulse) * .65)); mix-blend-mode: screen; }
+.disco-ball { position: absolute; top: clamp(34px, 8vh, 84px); left: 50%; width: clamp(96px, 13vw, 170px); aspect-ratio: 1; z-index: 2; transform: translate(-50%, -130vh); }
+body.disco-mode .disco-ball { animation: discoBallDrop 1.35s cubic-bezier(.2, .8, .25, 1) both; }
+.disco-rope { position: absolute; left: 50%; bottom: 50%; width: 2px; height: 180vh; transform: translateX(-50%); background: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .52)); box-shadow: 0 0 8px rgba(255, 255, 255, .35); }
+.disco-ball-sphere { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, .96) 0 4%, rgba(255, 255, 255, .24) 12%, transparent 30%),
+    repeating-linear-gradient(0deg, rgba(3, 7, 18, .52) 0 2px, transparent 2px 13px),
+    repeating-linear-gradient(90deg, rgba(3, 7, 18, .52) 0 2px, transparent 2px 13px),
+    conic-gradient(from 20deg, #dfe8ff, #6d82ff, #ff7ae0, #5be7ff, #fff2a8, #dfe8ff);
+  box-shadow: 0 0 26px rgba(255, 255, 255, .7), 0 0 74px rgba(167, 139, 250, .55), 0 0 130px rgba(56, 189, 248, .35), inset -18px -22px 38px rgba(2, 6, 23, .6);
+  animation: discoBallSpin 4.5s linear infinite;
+}
+.disco-ball-sphere::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .8) 48%, transparent 58%); animation: discoGlint 2.8s linear infinite; }
+
+@keyframes discoBallDrop {
+  0% { transform: translate(-50%, -135vh); }
+  72% { transform: translate(-50%, 14px); }
+  86% { transform: translate(-50%, -8px); }
+  100% { transform: translate(-50%, 0); }
+}
+@keyframes discoBallSpin { to { transform: rotate(360deg); } }
+@keyframes discoGlint { from { transform: translateX(-60%) rotate(20deg); } to { transform: translateX(60%) rotate(20deg); } }
+@keyframes discoBeamsSpin { to { transform: rotate(360deg); } }
+@keyframes discoAuraDrift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.06); }
+}
+@keyframes discoSpotOne {
+  from { transform: translate3d(-8vw, -4vh, 0) scale(.9); }
+  to { transform: translate3d(35vw, 16vh, 0) scale(1.15); }
+}
+@keyframes discoSpotTwo {
+  from { transform: translate3d(6vw, 12vh, 0) scale(1.1); }
+  to { transform: translate3d(-36vw, -10vh, 0) scale(.88); }
+}
+@keyframes discoSpotThree {
+  from { transform: translate3d(-20vw, 6vh, 0) scale(.9); }
+  to { transform: translate3d(24vw, -16vh, 0) scale(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .disco-aura, .disco-beams, .disco-spot, .disco-ball-sphere, .disco-ball-sphere::after { animation: none; }
+}
 .creeper-walker { position: fixed; z-index: 190; bottom: 16px; left: -70px; width: 46px; height: 46px; pointer-events: none; animation: creeperWalk 5.4s linear forwards; }
 .creeper-walker svg { width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5)); }
 @keyframes creeperWalk {

@@ -7,11 +7,11 @@
   <meta name="description" content="КУБОХАБ — каталог модов, ресурспаков, шейдеров, плагинов и сборок Minecraft с прямой загрузкой файлов и колесом фортуны.">
   <title>КУБОХАБ — каталог контента Minecraft</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="preload" href="assets/fonts/press-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/montserrat-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/monocraft-regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/monocraft-bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/styles.css?v=3">
+  <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/styles.css?v=5">
 </head>
 <body>
   <div class="page-bg" aria-hidden="true">
@@ -322,7 +322,23 @@
       </div>
       <button class="footer-egg" id="footerEgg" type="button" aria-label="Заглянуть в секретный сундук" title="Секретный сундук"><span data-icon="chest"></span></button>
     </div>
+    <div class="footer-verity">
+      <button class="verity-trigger" id="verityTrigger" type="button" aria-pressed="false" aria-label="Секретная кнопка Verity — включить дискотеку" title="Verity"><img class="verity-smiley" src="assets/img/verity-smiley.png" alt="" width="144" height="144" decoding="async"></button>
+    </div>
   </footer>
+
+  <div class="disco-layer" id="discoLayer" aria-hidden="true">
+    <div class="disco-aura"></div>
+    <div class="disco-beams"></div>
+    <div class="disco-spot disco-spot-1"></div>
+    <div class="disco-spot disco-spot-2"></div>
+    <div class="disco-spot disco-spot-3"></div>
+    <div class="disco-ball" id="discoBall">
+      <span class="disco-rope"></span>
+      <span class="disco-ball-sphere"></span>
+    </div>
+    <div class="disco-floor"></div>
+  </div>
 
   <div class="modal-root" id="modalRoot" hidden>
     <div class="modal-backdrop" data-close="modal"></div>
@@ -396,6 +412,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="assets/app.js?v=3"></script>
+  <script src="assets/app.js?v=5"></script>
 </body>
 </html>

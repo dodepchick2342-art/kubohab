@@ -277,6 +277,9 @@
     brandMark: $('#brandMark'),
     brandLink: $('.brand'),
     footerEgg: $('#footerEgg'),
+    verityTrigger: $('#verityTrigger'),
+    discoLayer: $('#discoLayer'),
+    discoBall: $('#discoBall'),
     mainTabs: $('#mainTabs')
   };
 
@@ -2572,6 +2575,268 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Verity disco: original Web Audio track and light show              */
+  /* ------------------------------------------------------------------ */
+
+  const DISCO_BPM = 122;
+  const DISCO_STEP_SEC = 60 / DISCO_BPM / 4;
+  const DISCO_CHORDS = [
+    { root: 110.00, notes: [220.00, 261.63, 329.63] },
+    { root: 87.31, notes: [174.61, 220.00, 261.63] },
+    { root: 130.81, notes: [261.63, 329.63, 392.00] },
+    { root: 98.00, notes: [196.00, 246.94, 293.66] }
+  ];
+  const DISCO_BASS = [0, null, 0, 12, null, 0, null, 7, 0, null, 12, 0, null, 7, 12, 7];
+  const DISCO_STAB_STEPS = new Set([2, 6, 10, 14]);
+  const DISCO_LEAD_STEPS = [0, 3, 6, 9, 12, 14];
+  const DISCO_LEAD_SEQ = [0, 1, 2, 1, 2, 1];
+  const discoState = {
+    active: false,
+    ambientWasPlaying: false,
+    ctx: null,
+    master: null,
+    noise: null,
+    timer: null,
+    nextTime: 0,
+    step: 0,
+    raf: 0,
+    startedAt: 0
+  };
+
+  function ensureDiscoContext() {
+    if (discoState.ctx) return discoState.ctx;
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return null;
+      const ctx = new AudioCtor();
+      const master = ctx.createGain();
+      master.gain.value = 0.0001;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 18;
+      comp.ratio.value = 5;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.18;
+      master.connect(comp).connect(ctx.destination);
+      const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.2), ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      discoState.ctx = ctx;
+      discoState.master = master;
+      discoState.noise = noise;
+      return ctx;
+    } catch (_) { return null; }
+  }
+
+  function discoNoiseHit(ctx, time, duration, volume, freq, type) {
+    if (!discoState.noise) return;
+    const src = ctx.createBufferSource();
+    src.buffer = discoState.noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type || 'highpass';
+    filter.frequency.setValueAtTime(freq || 6500, time);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    src.connect(filter).connect(gain).connect(discoState.master);
+    src.start(time);
+    src.stop(time + duration + 0.03);
+  }
+
+  function discoKick(ctx, time, volume) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(150, time);
+    osc.frequency.exponentialRampToValueAtTime(44, time + 0.16);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(volume, time + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.26);
+    osc.connect(gain).connect(discoState.master);
+    osc.start(time);
+    osc.stop(time + 0.28);
+  }
+
+  function discoBass(ctx, time, freq, duration, volume) {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(5, time);
+    filter.frequency.setValueAtTime(620, time);
+    filter.frequency.exponentialRampToValueAtTime(180, time + duration);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(volume, time + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    osc.connect(filter).connect(gain).connect(discoState.master);
+    osc.start(time);
+    osc.stop(time + duration + 0.03);
+  }
+
+  function discoChord(ctx, time, notes, duration, volume) {
+    notes.forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = index % 2 ? 'triangle' : 'sawtooth';
+      osc.frequency.setValueAtTime(freq, time);
+      osc.detune.setValueAtTime((index - 1) * 5, time);
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.exponentialRampToValueAtTime(volume, time + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+      osc.connect(gain).connect(discoState.master);
+      osc.start(time);
+      osc.stop(time + duration + 0.03);
+    });
+  }
+
+  function discoLead(ctx, time, freq, duration, volume) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(volume, time + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    osc.connect(gain).connect(discoState.master);
+    osc.start(time);
+    osc.stop(time + duration + 0.03);
+  }
+
+  function scheduleDiscoStep(step, time) {
+    const ctx = discoState.ctx;
+    if (!ctx || !discoState.master) return;
+    const s = step % 16;
+    const bar = Math.floor(step / 16) % DISCO_CHORDS.length;
+    const chord = DISCO_CHORDS[bar];
+    if (s % 4 === 0) discoKick(ctx, time, 0.9);
+    if (s === 4 || s === 12) {
+      discoNoiseHit(ctx, time, 0.16, 0.26, 1200, 'bandpass');
+      discoNoiseHit(ctx, time + 0.018, 0.12, 0.16, 1800, 'bandpass');
+    }
+    if (s % 4 === 2) discoNoiseHit(ctx, time, 0.12, 0.16, 7200, 'highpass');
+    else if (s % 2 === 1) discoNoiseHit(ctx, time, 0.035, 0.05, 9000, 'highpass');
+    const semis = DISCO_BASS[s];
+    if (semis !== null) {
+      const freq = chord.root * Math.pow(2, semis / 12);
+      discoBass(ctx, time, freq, DISCO_STEP_SEC * 1.7, 0.32);
+    }
+    if (DISCO_STAB_STEPS.has(s)) {
+      discoChord(ctx, time, chord.notes.map((n) => n * 2), DISCO_STEP_SEC * 1.2, 0.028);
+    }
+    const leadIdx = DISCO_LEAD_STEPS.indexOf(s);
+    if (leadIdx !== -1) {
+      const freq = chord.notes[DISCO_LEAD_SEQ[leadIdx] % chord.notes.length] * 4;
+      discoLead(ctx, time, freq, DISCO_STEP_SEC * 2.2, 0.032);
+    }
+  }
+
+  function scheduleDisco() {
+    const ctx = discoState.ctx;
+    if (!ctx || !discoState.active) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    while (discoState.nextTime < ctx.currentTime + 0.12) {
+      scheduleDiscoStep(discoState.step, discoState.nextTime);
+      discoState.step++;
+      discoState.nextTime += DISCO_STEP_SEC;
+    }
+  }
+
+  function startDiscoMusic() {
+    const ctx = ensureDiscoContext();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const master = discoState.master;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.linearRampToValueAtTime(0.22, now + 0.2);
+    clearInterval(discoState.timer);
+    discoState.step = 0;
+    discoState.nextTime = now + 0.06;
+    discoState.timer = setInterval(scheduleDisco, 40);
+    scheduleDisco();
+    return true;
+  }
+
+  function stopDiscoMusic() {
+    clearInterval(discoState.timer);
+    discoState.timer = null;
+    const ctx = discoState.ctx;
+    const master = discoState.master;
+    if (!ctx || !master) return;
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+    const closing = ctx;
+    setTimeout(() => {
+      if (!discoState.active && discoState.ctx === closing) {
+        closing.close().catch(() => {});
+        discoState.ctx = null;
+        discoState.master = null;
+        discoState.noise = null;
+      }
+    }, 380);
+  }
+
+  function discoVisualTick(now) {
+    if (!discoState.active || !els.discoLayer) return;
+    const beatMs = (60 / DISCO_BPM) * 1000;
+    const elapsed = now - discoState.startedAt;
+    const phase = (((elapsed % beatMs) + beatMs) % beatMs) / beatMs;
+    const pulse = Math.pow(1 - phase, 2.4);
+    const hue = (elapsed * 0.075) % 360;
+    els.discoLayer.style.setProperty('--disco-pulse', pulse.toFixed(3));
+    els.discoLayer.style.setProperty('--disco-hue', `${hue.toFixed(1)}deg`);
+    discoState.raf = requestAnimationFrame(discoVisualTick);
+  }
+
+  function startDisco() {
+    if (discoState.active) return;
+    discoState.active = true;
+    discoState.ambientWasPlaying = Boolean(musicState.playing);
+    if (musicState.playing) stopMusic();
+    document.body.classList.add('disco-mode');
+    if (els.verityTrigger) {
+      els.verityTrigger.setAttribute('aria-pressed', 'true');
+      els.verityTrigger.title = 'Остановить дискотеку Verity';
+    }
+    discoState.startedAt = performance.now();
+    cancelAnimationFrame(discoState.raf);
+    discoState.raf = requestAnimationFrame(discoVisualTick);
+    const ok = startDiscoMusic();
+    if (ok) toast('Дискотека Verity! Нажмите Verity ещё раз или Esc, чтобы остановить.', 'info');
+    else toast('Светомузыка включена, но звук недоступен в этом браузере.', 'info');
+  }
+
+  function stopDisco() {
+    if (!discoState.active) return;
+    discoState.active = false;
+    cancelAnimationFrame(discoState.raf);
+    discoState.raf = 0;
+    document.body.classList.remove('disco-mode');
+    if (els.verityTrigger) {
+      els.verityTrigger.setAttribute('aria-pressed', 'false');
+      els.verityTrigger.title = 'Verity';
+    }
+    if (els.discoLayer) {
+      els.discoLayer.style.removeProperty('--disco-pulse');
+      els.discoLayer.style.removeProperty('--disco-hue');
+    }
+    stopDiscoMusic();
+    if (discoState.ambientWasPlaying && settings.music) startMusic();
+    discoState.ambientWasPlaying = false;
+  }
+
+  function toggleDisco() {
+    if (discoState.active) stopDisco();
+    else startDisco();
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Wheel of Fortune                                                   */
   /* ------------------------------------------------------------------ */
 
@@ -3490,6 +3755,12 @@
     if (els.ctaWheelBtn) els.ctaWheelBtn.addEventListener('click', openWheelFromPromo);
     if (els.musicToggle) els.musicToggle.addEventListener('click', () => toggleMusic());
     if (els.musicPromoBtn) els.musicPromoBtn.addEventListener('click', () => toggleMusic());
+    if (els.verityTrigger) els.verityTrigger.addEventListener('click', toggleDisco);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !discoState.active) return;
+      if (document.querySelector('.modal-root:not([hidden])')) return;
+      stopDisco();
+    });
 
     els.filterForm.addEventListener('submit', (event) => {
       event.preventDefault();
