@@ -1240,14 +1240,14 @@ a.mod-row:hover { color: var(--green); }
   appearance: none;
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   background: none;
   border: 0;
   border-radius: 50%;
-  opacity: .42;
-  filter: saturate(.75);
+  opacity: .55;
+  filter: saturate(.8);
   transition: opacity .25s ease, transform .25s ease, filter .25s ease, box-shadow .25s ease;
 }
 .verity-smiley { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }

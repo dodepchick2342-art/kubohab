@@ -2593,6 +2593,8 @@
   const discoState = {
     active: false,
     ambientWasPlaying: false,
+    usingFallback: false,
+    session: 0,
     ctx: null,
     master: null,
     noise: null,
@@ -2602,6 +2604,7 @@
     raf: 0,
     startedAt: 0
   };
+  const discoTrack = { audio: null };
 
   function ensureDiscoContext() {
     if (discoState.ctx) return discoState.ctx;
@@ -2794,9 +2797,54 @@
     discoState.raf = requestAnimationFrame(discoVisualTick);
   }
 
+  function ensureDiscoAudio() {
+    if (discoTrack.audio) return discoTrack.audio;
+    const audio = new Audio('assets/audio/verity-chorus.mp3');
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 0.84;
+    discoTrack.audio = audio;
+    return audio;
+  }
+
+  function startDiscoSoundtrack() {
+    const session = discoState.session;
+    let audio = null;
+    try { audio = ensureDiscoAudio(); } catch (_) { audio = null; }
+    if (audio) {
+      try {
+        audio.currentTime = 0;
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            if (!discoState.active || discoState.session !== session || discoState.usingFallback) return;
+            discoState.usingFallback = true;
+            startDiscoMusic();
+          });
+        }
+        return true;
+      } catch (_) { /* fall back to the synthesized track */ }
+    }
+    discoState.usingFallback = true;
+    return startDiscoMusic();
+  }
+
+  function stopDiscoSoundtrack() {
+    const audio = discoTrack.audio;
+    if (audio) {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (_) { /* ignore audio errors */ }
+    }
+    stopDiscoMusic();
+    discoState.usingFallback = false;
+  }
+
   function startDisco() {
     if (discoState.active) return;
     discoState.active = true;
+    discoState.session++;
     discoState.ambientWasPlaying = Boolean(musicState.playing);
     if (musicState.playing) stopMusic();
     document.body.classList.add('disco-mode');
@@ -2807,14 +2855,15 @@
     discoState.startedAt = performance.now();
     cancelAnimationFrame(discoState.raf);
     discoState.raf = requestAnimationFrame(discoVisualTick);
-    const ok = startDiscoMusic();
-    if (ok) toast('Дискотека Verity! Нажмите Verity ещё раз или Esc, чтобы остановить.', 'info');
+    const started = startDiscoSoundtrack();
+    if (started) toast('Дискотека Verity! Нажмите смайлик ещё раз или Esc, чтобы остановить.', 'info');
     else toast('Светомузыка включена, но звук недоступен в этом браузере.', 'info');
   }
 
   function stopDisco() {
     if (!discoState.active) return;
     discoState.active = false;
+    discoState.session++;
     cancelAnimationFrame(discoState.raf);
     discoState.raf = 0;
     document.body.classList.remove('disco-mode');
@@ -2826,7 +2875,7 @@
       els.discoLayer.style.removeProperty('--disco-pulse');
       els.discoLayer.style.removeProperty('--disco-hue');
     }
-    stopDiscoMusic();
+    stopDiscoSoundtrack();
     if (discoState.ambientWasPlaying && settings.music) startMusic();
     discoState.ambientWasPlaying = false;
   }
