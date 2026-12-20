@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0D0D0D">
+  <meta name="description" content="КУБОХАБ — каталог модов, ресурспаков, шейдеров, плагинов и сборок Minecraft с прямой загрузкой файлов и колесом фортуны.">
+  <title>КУБОХАБ — каталог контента Minecraft</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preload" href="assets/fonts/press-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true">
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <a class="skip-link" href="#catalog">Перейти к каталогу</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#mods" aria-label="КУБОХАБ — на главную">
+        <span class="brand-mark" id="brandMark" aria-hidden="true"></span>
+        <span class="brand-text">
+          <span class="brand-name">КУБОХАБ</span>
+          <span class="brand-sub">каталог контента Minecraft</span>
+        </span>
+      </a>
+      <div class="header-right">
+        <span class="api-status" id="apiStatus"><span class="status-dot"></span><span id="apiStatusText">Каталог онлайн</span></span>
+        <button class="icon-btn" id="soundToggle" type="button" aria-label="Звук колеса фортуны" aria-pressed="true" title="Звук колеса фортуны">
+          <span class="icon-slot" data-icon="sound"></span>
+        </button>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки перефразирования и кэша" title="Настройки">
+          <span class="icon-slot" data-icon="settings"></span>
+        </button>
+      </div>
+    </div>
+    <nav class="tabs" id="mainTabs" aria-label="Разделы каталога" role="tablist">
+      <button class="tab is-active" type="button" data-tab="mods" role="tab" aria-selected="true"><span class="tab-icon" data-icon="mods"></span><span>Моды</span></button>
+      <button class="tab" type="button" data-tab="resourcepacks" role="tab" aria-selected="false"><span class="tab-icon" data-icon="textures"></span><span>Ресурспаки и Текстуры</span></button>
+      <button class="tab" type="button" data-tab="shaders" role="tab" aria-selected="false"><span class="tab-icon" data-icon="shaders"></span><span>Шейдеры</span></button>
+      <button class="tab" type="button" data-tab="plugins" role="tab" aria-selected="false"><span class="tab-icon" data-icon="plugins"></span><span>Плагины</span></button>
+      <button class="tab" type="button" data-tab="modpacks" role="tab" aria-selected="false"><span class="tab-icon" data-icon="modpacks"></span><span>Сборки (Modpacks)</span></button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pixel-square"></span> каталог контента Minecraft</p>
+        <h1 id="heroTitle">Найди <span class="accent">свой</span> мод<br>для Minecraft</h1>
+        <p class="hero-lead">Моды, ресурспаки, шейдеры, плагины и готовые сборки в одном месте. Файлы скачиваются прямо с сайта, без переходов на сторонние страницы.</p>
+        <div class="hero-chips" aria-label="Возможности каталога">
+          <span class="hero-chip"><span class="chip-dot"></span>5 разделов</span>
+          <span class="hero-chip"><span class="chip-dot"></span>прямые ссылки на файлы</span>
+          <span class="hero-chip"><span class="chip-dot"></span>колесо фортуны для сборок</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 320 270" role="img" aria-label="Пиксельный блок травы и крипер">
+          <defs>
+            <clipPath id="topFace"><polygon points="160,26 272,82 160,138 48,82"/></clipPath>
+            <clipPath id="leftFace"><polygon points="48,82 160,138 160,238 48,182"/></clipPath>
+            <clipPath id="rightFace"><polygon points="272,82 160,138 160,238 272,182"/></clipPath>
+          </defs>
+          <ellipse cx="160" cy="236" rx="118" ry="18" fill="#08170E" opacity=".85"/>
+          <g class="hero-block">
+            <polygon points="48,82 160,138 160,238 48,182" fill="#6E4A2E"/>
+            <g clip-path="url(#leftFace)">
+              <rect x="48" y="82" width="22" height="22" fill="#5D3E26"/>
+              <rect x="92" y="120" width="18" height="18" fill="#7D5637"/>
+              <rect x="62" y="150" width="24" height="24" fill="#5A3B24"/>
+              <rect x="118" y="176" width="20" height="20" fill="#7D5637"/>
+              <rect x="56" y="186" width="18" height="18" fill="#835B3B"/>
+            </g>
+            <polygon points="272,82 160,138 160,238 272,182" fill="#8A603D"/>
+            <g clip-path="url(#rightFace)">
+              <rect x="190" y="150" width="22" height="22" fill="#775033"/>
+              <rect x="236" y="122" width="18" height="18" fill="#9A6E47"/>
+              <rect x="218" y="184" width="24" height="24" fill="#775033"/>
+              <rect x="246" y="166" width="18" height="18" fill="#9A6E47"/>
+            </g>
+            <polygon points="160,26 272,82 160,138 48,82" fill="#2FBF5A"/>
+            <g clip-path="url(#topFace)">
+              <rect x="74" y="64" width="20" height="20" fill="#249C48"/>
+              <rect x="154" y="48" width="18" height="18" fill="#4CD676"/>
+              <rect x="196" y="82" width="22" height="22" fill="#249C48"/>
+              <rect x="102" y="96" width="16" height="16" fill="#4CD676"/>
+              <rect x="142" y="86" width="20" height="20" fill="#37C965"/>
+              <rect x="224" y="72" width="16" height="16" fill="#1E8A3E"/>
+              <rect x="66" y="84" width="14" height="14" fill="#1E8A3E"/>
+            </g>
+            <polygon points="48,82 160,138 160,160 48,104" fill="#1BD96A"/>
+            <polygon points="272,82 160,138 160,160 272,104" fill="#16B657"/>
+            <g clip-path="url(#topFace)" opacity=".55">
+              <path d="M48 82 L160 26 L272 82" fill="none" stroke="#B8FFD0" stroke-width="2"/>
+            </g>
+          </g>
+          <g class="hero-creeper">
+            <rect x="212" y="14" width="72" height="72" fill="#0D0D0D" stroke="#1BD96A" stroke-width="4"/>
+            <g fill="#1BD96A">
+              <rect x="220" y="22" width="56" height="8"/>
+              <rect x="220" y="30" width="8" height="48"/>
+              <rect x="268" y="30" width="8" height="48"/>
+              <rect x="220" y="70" width="56" height="8"/>
+              <rect x="228" y="30" width="8" height="8" fill="#7BF2A6"/>
+              <rect x="236" y="38" width="16" height="16" fill="#07130B"/>
+              <rect x="260" y="38" width="16" height="16" fill="#07130B"/>
+              <rect x="244" y="54" width="8" height="16" fill="#07130B"/>
+              <rect x="236" y="62" width="8" height="8" fill="#07130B"/>
+              <rect x="252" y="62" width="8" height="8" fill="#07130B"/>
+            </g>
+          </g>
+          <g class="hero-pixels" fill="#1BD96A">
+            <rect x="24" y="40" width="8" height="8" opacity=".9"/>
+            <rect x="38" y="22" width="6" height="6" opacity=".55"/>
+            <rect x="290" y="130" width="8" height="8" opacity=".8"/>
+            <rect x="304" y="112" width="6" height="6" opacity=".5"/>
+            <rect x="18" y="150" width="6" height="6" opacity=".5"/>
+            <rect x="286" y="210" width="10" height="10" opacity=".28"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="catalog" id="catalog" aria-labelledby="sectionTitle">
+      <div class="catalog-head">
+        <div class="catalog-title-wrap">
+          <p class="section-kicker" id="sectionKicker">Каталог</p>
+          <h2 id="sectionTitle">Моды</h2>
+        </div>
+        <div class="catalog-head-side">
+          <p class="section-note" id="sectionNote">Каталог обновляется автоматически и кэшируется в браузере.</p>
+          <div class="modpack-switch" id="modpackSwitch" hidden>
+            <button class="seg-btn is-active" id="modpackListBtn" type="button"><span class="seg-icon" data-icon="modpacks"></span>Все сборки</button>
+            <button class="seg-btn wheel-cta" id="wheelOpenBtn" type="button"><span class="seg-icon" data-icon="wheel"></span>Колесо Фортуны</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="listView">
+        <form class="controls" id="filterForm" role="search" aria-label="Поиск и фильтры каталога">
+          <label class="search-field">
+            <span class="search-icon" data-icon="search" aria-hidden="true"></span>
+            <input id="searchInput" type="search" name="q" placeholder="Поиск по названию, например Sodium" autocomplete="off" maxlength="120" aria-label="Поиск по названию проекта">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </label>
+          <label class="select-field">
+            <span class="select-label">Версия</span>
+            <select id="versionSelect" name="version"><option value="">Любая версия</option></select>
+          </label>
+          <label class="select-field" id="loaderField">
+            <span class="select-label">Загрузчик</span>
+            <select id="loaderSelect" name="loader"><option value="">Любой</option></select>
+          </label>
+          <label class="select-field">
+            <span class="select-label">Сортировка</span>
+            <select id="sortSelect" name="sort">
+              <option value="follows">По популярности</option>
+              <option value="downloads" selected>По загрузкам</option>
+              <option value="updated">По дате обновления</option>
+              <option value="newest">По дате выхода</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-ghost reset-btn" id="resetFilters">Сбросить</button>
+        </form>
+
+        <div class="catalog-meta">
+          <p id="resultInfo" aria-live="polite">Загружаю проекты…</p>
+          <div class="active-filters" id="activeFilters"></div>
+        </div>
+
+        <div class="grid" id="cardsGrid" aria-live="polite" aria-busy="true"></div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-mark" data-icon="search" aria-hidden="true"></div>
+          <h3>Ничего не нашлось</h3>
+          <p id="emptyText">Попробуйте изменить запрос или сбросить фильтры.</p>
+          <button class="btn btn-primary pixel-btn" id="emptyReset" type="button">Сбросить фильтры</button>
+        </div>
+
+        <div class="load-more-wrap">
+          <button class="btn btn-primary pixel-btn" id="loadMoreBtn" type="button" hidden>Загрузить ещё</button>
+        </div>
+      </div>
+
+      <div class="wheel-section" id="wheelSection" hidden>
+        <div class="wheel-head">
+          <div>
+            <p class="section-kicker">Сборки · случайный выбор</p>
+            <h2>Колесо Фортуны</h2>
+            <p class="wheel-lead">Отметь жанры, раскрути колесо и получи случайную сборку. Клики и победная мелодия синтезируются прямо в браузере.</p>
+          </div>
+          <button class="btn btn-ghost back-to-list" id="backToListBtn" type="button">← Все сборки</button>
+        </div>
+
+        <div class="wheel-layout">
+          <aside class="wheel-panel" aria-label="Настройки колеса">
+            <div class="panel-block">
+              <h3 class="panel-title"><span class="panel-num">01</span> Выбери жанры</h3>
+              <div class="genre-grid" id="genreGrid"></div>
+              <div class="genre-tools">
+                <button class="link-btn" id="selectAllGenres" type="button">Выбрать все</button>
+                <button class="link-btn" id="clearGenres" type="button">Снять все</button>
+              </div>
+            </div>
+            <div class="panel-block">
+              <h3 class="panel-title"><span class="panel-num">02</span> На барабане</h3>
+              <div class="wheel-pool" id="wheelPool" aria-live="polite">
+                <p class="pool-empty">Пока пусто. Выберите хотя бы один жанр — подходящие сборки появятся на колесе.</p>
+              </div>
+              <p class="wheel-hint" id="wheelHint">Сборки подбираются по категориям и ключевым словам выбранных жанров.</p>
+            </div>
+          </aside>
+
+          <div class="wheel-stage">
+            <div class="wheel-frame" id="wheelFrame">
+              <div class="wheel-pointer" aria-hidden="true"></div>
+              <canvas id="fortuneWheel" width="640" height="640" role="img" aria-label="Колесо фортуны со сборками Minecraft"></canvas>
+              <button class="wheel-spin-btn" id="spinBtn" type="button" disabled>
+                <span class="spin-main">КРУТИТЬ</span>
+                <span class="spin-sub" id="spinSub">выбери жанр</span>
+              </button>
+            </div>
+            <div class="wheel-result" id="wheelResult" aria-live="polite">
+              <div class="wheel-result-empty">
+                <span class="result-mark" data-icon="chest" aria-hidden="true"></span>
+                <p>Здесь появится выпавшая сборка. Колесо вращается плавно, а звук кликов можно выключить кнопкой в шапке.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p><strong>КУБОХАБ</strong> — каталог контента Minecraft. Файлы скачиваются напрямую через сайт, без сторонних страниц.</p>
+      <p>Проект не связан с Mojang Studios и Microsoft. Описания перефразируются автоматически.</p>
+    </div>
+  </footer>
+
+  <div class="modal-root" id="modalRoot" hidden>
+    <div class="modal-backdrop" data-close="modal"></div>
+    <div class="modal project-modal" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+      <button class="modal-close" id="modalCloseBtn" type="button" data-close="modal" aria-label="Закрыть окно проекта">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <div class="modal-root" id="settingsRoot" hidden>
+    <div class="modal-backdrop" data-close="settings"></div>
+    <div class="modal settings-modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+      <button class="modal-close" type="button" data-close="settings" aria-label="Закрыть настройки">×</button>
+      <div class="settings-head">
+        <p class="section-kicker">Настройки</p>
+        <h2 id="settingsTitle">Перефразер и кэш</h2>
+      </div>
+      <form id="settingsForm" novalidate>
+        <fieldset class="settings-group">
+          <legend>Режим переработки описаний</legend>
+          <label class="radio-card">
+            <input type="radio" name="rewriteMode" value="local" id="modeLocal">
+            <span class="radio-ui"></span>
+            <span class="radio-text">
+              <strong>Локальный перефразер</strong>
+              <small>Бесплатно и без ключей. Подбирает синонимы и перестраивает фразы прямо в браузере. Работает всегда как запасной вариант.</small>
+            </span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="rewriteMode" value="llm" id="modeLlm">
+            <span class="radio-ui"></span>
+            <span class="radio-text">
+              <strong>LLM API (необязательно)</strong>
+              <small>Перефразирует описания в открытом окне проекта через OpenAI-совместимый API. При ошибке или без ключа автоматически включается локальный режим.</small>
+            </span>
+          </label>
+        </fieldset>
+
+        <fieldset class="settings-group" id="llmFields">
+          <legend>Подключение LLM</legend>
+          <label class="setting-field">
+            <span>API-ключ</span>
+            <input type="password" id="apiKeyInput" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…">
+          </label>
+          <label class="setting-field">
+            <span>Адрес API (chat completions)</span>
+            <input type="url" id="apiEndpointInput" autocomplete="off" spellcheck="false" placeholder="https://openrouter.ai/api/v1/chat/completions">
+          </label>
+          <label class="setting-field">
+            <span>Модель</span>
+            <input type="text" id="apiModelInput" autocomplete="off" spellcheck="false" placeholder="openai/gpt-4o-mini">
+          </label>
+          <p class="settings-note">Ключ хранится только в localStorage этого браузера и отправляется напрямую на указанный адрес. В сетке каталога всегда используется быстрый локальный перефразер, LLM подключается для подробных описаний и модальных окон.</p>
+        </fieldset>
+
+        <div class="settings-group settings-cache">
+          <div>
+            <strong>Кэш каталога</strong>
+            <p id="cacheInfo">—</p>
+          </div>
+          <button class="btn btn-ghost" id="clearCacheBtn" type="button">Очистить кэш</button>
+        </div>
+
+        <div class="settings-actions">
+          <button class="btn btn-ghost" type="button" data-close="settings">Отмена</button>
+          <button class="btn btn-primary pixel-btn" type="submit">Сохранить настройки</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
